@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Offline LightGBM training and MNOR v1 binary model exporter for mn-orthography.
+"""`mn-orthography` 离线训练与 `MNOR` v1 二进制压缩模型导出脚本。
 
-Builds a compact gzipped binary model (`data/orthography.bin.gz`) combining:
-1. Front-coded Traditional Mongolian vocabulary with formal and contextual frequencies.
-2. Standard spelling lookup entries for o/u and ö/ü equivalence classes.
-3. Cyrillic-verified dictionary headwords and citation verb roots (`-qu/-kü`).
-4. Empirically validated MVS/NNBSP vowel-harmony suffix pairs.
-5. Contextual stem bigrams, preceding suffix transitions, and clause-boundary punctuation counts.
-6. Two LightGBM binary tree ensembles:
-   - `lgbm_oov`: 28-feature phonotactic and morphological slot classifier.
-   - `lgbm_ctx`: 14-feature contextual homograph scorer.
+生成单文件压缩模型（`data/orthography.bin.gz`），包含以下六个有序数据段：
+1. 前缀压缩蒙古文词表（含正式文献频次、语境频次与词典收录标记）；
+2. 圆唇元音（`o/u`、`ö/ü`）等价类标准拼法映射表；
+3. 西里尔词头交叉核实的传统蒙古文词条与动词词根（`-ᠬᠤ/-ᠬᠦ`）；
+4. 阴阳配对的 `MVS/NNBSP` 附加成分表；
+5. 词干双侧二元共现、前接词缀转移与句末标点统计；
+6. 两套 LightGBM 决策树集成模型：
+   - `lgbm_oov`：28 维音位配列与构词特征分类器；
+   - `lgbm_ctx`：14 维上下文同形词消岐模型。
 
-Usage:
+用法示例：
     python scripts/train_models.py \
-        --corpus formal_and_web.jsonl \
-        --dict-review dict_review.json \
+        --corpus corpus.jsonl \
+        --lexicon-json lexicon_entries.json \
         --cyrillic-tsv cyrillic_hudum.tsv \
-        --exclude-jsonl dev.jsonl test.jsonl \
+        --holdout-jsonl dev.jsonl test.jsonl \
         --out data/orthography.bin.gz
 """
 
@@ -304,39 +304,33 @@ def load_cyrillic_verified(tsv_path: Path) -> tuple[dict[str, str], dict[str, st
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Train LightGBM ensembles and export MNOR v1 binary model.")
-    ap.add_argument("--corpus", type=Path, required=True, help="JSONL corpus with text field")
-    ap.add_argument("--dict-review", type=Path, required=True, help="Vocabulary review JSON with word_uses and table_spelling")
-    ap.add_argument("--cyrillic-tsv", type=Path, required=True, help="Tab-separated (source, cyrillic, traditional) lexicon")
-    ap.add_argument("--exclude-jsonl", type=Path, nargs="*", default=[], help="Evaluation JSONL files excluded via 60-letter skeleton windows")
-    ap.add_argument("--formal-max-docs", type=int, default=4250, help="Initial formal document block count")
-    ap.add_argument("--out", type=Path, required=True, help="Output gzipped MNOR binary path")
+    ap = argparse.ArgumentParser(description="训练 LightGBM 树集成并导出 MNOR v1 压缩模型。")
+    ap.add_argument("--corpus", type=Path, required=True, help="包含 text 字段的训练语料 JSONL")
+    ap.add_argument("--lexicon-json", type=Path, required=True, help="包含 core、word_uses 与 table_spelling 的词表 JSON")
+    ap.add_argument("--cyrillic-tsv", type=Path, required=True, help="三列制表符分隔的 (source, cyrillic, traditional) 词典文件")
+    ap.add_argument("--holdout-jsonl", type=Path, nargs="*", default=[], help="基于 60 字母骨架窗口留出隔离的评测集 JSONL")
+    ap.add_argument("--formal-max-docs", type=int, default=4250, help="高一致性文献段落数上限")
+    ap.add_argument("--out", type=Path, required=True, help="输出的 gzip 压缩模型路径")
     args = ap.parse_args()
 
-    excl_win = build_exclusion_windows(args.exclude_jsonl)
+    excl_win = build_exclusion_windows(args.holdout_jsonl)
     cyr_dict, cyr_roots, gege_set = load_cyrillic_verified(args.cyrillic_tsv)
 
-    d2 = json.loads(args.dict_review.read_text(encoding="utf-8"))
+    lex_rows = json.loads(args.lexicon_json.read_text(encoding="utf-8"))
     table_spellings: dict[str, str] = {}
     formal_stems: collections.Counter[str] = collections.Counter()
-    retired: set[str] = set()
-    for row in d2:
-        if row.get("punctuation") or row.get("category") in ("含非字母字符", "单字母", "词典词中后部分", "词典词开头部分"):
+    for row in lex_rows:
+        if not row.get("active", True):
             continue
         core = row.get("core", "")
         ts = row.get("table_spelling", "")
         uses = int(row.get("word_uses", 0))
-        verdict = row.get("verdict") or ""
         if ts and len(ts) >= 2:
             ns_ts = standard_iy(lookup_form(ts))
             table_spellings[ns_ts.translate(FOLD_OU)] = ns_ts
             if MVS in ns_ts:
                 b_ts = ns_ts.split(MVS)[0]
                 table_spellings[b_ts.translate(FOLD_OU)] = b_ts
-        if verdict.startswith("已退役：常用同形词") or verdict.startswith("疑似写错："):
-            if core:
-                retired.add(standard_iy(lookup_form(core)))
-            continue
         if core and uses >= 1:
             ns = standard_iy(lookup_form(core))
             if len(ns) >= 2 and all(("\u1820" <= c <= "\u18aa") or c == MVS for c in ns):
@@ -356,7 +350,8 @@ def main():
                 continue
             if excl_win and any(flat[p:p + WINDOW] in excl_win for p in range(0, max(1, len(flat) - WINDOW + 1), 10)):
                 continue
-            tokens = text.split()
+            # 将 NNBSP 统一为 MVS 后再按普通空白切分词元，保持词干与附加成分的连写结构
+            tokens = text.replace(NNBSP, MVS).split()
             chk = mis = 0
             parsed = []
             for tok in tokens:
@@ -397,10 +392,7 @@ def main():
             if prev_w != "</s>":
                 bigrams[(prev_w, "</s>")] += 1
 
-    for bad in retired:
-        formal_stems.pop(bad, None)
-
-    # Train lgbm_oov
+    # 训练音位配列分类器 lgbm_oov
     by_folded: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
     for stem, cnt in formal_stems.items():
         plain = stem.split(MVS)[0]
@@ -516,7 +508,7 @@ def main():
             if len(flat) < 20 or (excl_win and any(flat[p:p + WINDOW] in excl_win for p in range(0, max(1, len(flat) - WINDOW + 1), 10))):
                 continue
             parsed = []
-            for tok in text.split():
+            for tok in text.replace(NNBSP, MVS).split():
                 m = WORD_RUN_RE.search(tok)
                 if not m:
                     continue

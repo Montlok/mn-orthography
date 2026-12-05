@@ -1,8 +1,7 @@
-//! Bijective Latin transliteration for Traditional Mongolian code points.
+//! 传统蒙古文码位与拉丁转写符号之间的双向映射，用于在终端和日志中直观区分同形码位。
 
-/// Transliterate Traditional Mongolian code points (`U+1820..=U+1842`), MVS (`-`), NNBSP (`_`),
-/// and FVS1..4 (`¹²³⁴`) into distinguishable Latin symbols; ASCII characters are preserved and
-/// other non-ASCII characters map to `·`.
+/// 将传统蒙古文字母（`U+1820..=U+1842`）、元音分隔符 `MVS`（`-`）、窄连写空格 `NNBSP`（`_`）
+/// 以及自由变体选择符 `FVS1..4`（`¹²³⁴`）映射为拉丁与上标符号；ASCII 字符原样保留，其余字符记为 `·`。
 pub fn tr(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for ch in text.chars() {
@@ -55,7 +54,7 @@ pub fn tr(text: &str) -> String {
     out
 }
 
-/// Inverse helper converting Latin transliteration symbols back to Traditional Mongolian code points.
+/// 将拉丁转写字符串还原为对应的传统蒙古文 Unicode 码位序列。
 pub fn from_latin(latin: &str) -> String {
     let mut out = String::with_capacity(latin.len() * 3);
     for ch in latin.chars() {

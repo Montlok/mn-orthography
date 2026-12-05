@@ -23,10 +23,10 @@ use mn_orthography::translit::tr;
 #[command(
     name = "mn-orthography",
     version,
-    about = "Traditional Mongolian (Hudum) orthography restoration, dictionary checking, input prediction, and evaluation"
+    about = "传统蒙古文（Hudum）正字法恢复、词典与构词核验、输入预测及评测命令行工具"
 )]
 struct Cli {
-    /// Optional path to a custom gzipped MNOR model file (defaults to embedded model).
+    /// 指定自定义 MNOR 压缩模型路径（默认加载内置模型）。
     #[arg(long, global = true)]
     model: Option<PathBuf>,
 
@@ -36,71 +36,71 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Commands {
-    /// Restore standard orthography on plain text, stdin, or JSONL files.
+    /// 对输入文本、标准输入流或 JSONL 文件执行正字法规范化。
     Correct {
-        /// Direct text string to normalize (reads stdin if neither --text nor --input is provided).
+        /// 直接传入待处理的蒙古文字符串（缺省时读取标准输入）。
         #[arg(short, long)]
         text: Option<String>,
 
-        /// Input JSONL file (normalizes the specified `--field`).
+        /// 待处理的 JSONL 输入文件路径（改写 `--field` 指定字段）。
         #[arg(short, long)]
         input: Option<PathBuf>,
 
-        /// Output file path (writes to stdout if omitted).
+        /// 输出文件路径（缺省时输出至标准输出）。
         #[arg(short, long)]
         out: Option<PathBuf>,
 
-        /// JSON field to read/write when `--input` is a JSONL file.
+        /// 处理 JSONL 文件时读写的目标字段名。
         #[arg(long, default_value = "text")]
         field: String,
 
-        /// Inference architecture mode.
+        /// 选择正字法推理架构模式。
         #[arg(long, value_enum, default_value_t = EngineMode::Hybrid)]
         mode: EngineMode,
 
-        /// Also normalize visible suffix allomorphs (e.g. `ᠭᠠᠵᠠᠷ ᠳᠤ -> ᠭᠠᠵᠠᠷ ᠲᠤ`, `ᠦᠨᠳᠦᠰᠦᠨ ᠤᠨ -> ᠦᠨᠳᠦᠰᠦᠨ ᠦ`).
+        /// 同时规范可见的格附加成分音变形式（如 `ᠭᠠᠵᠠᠷ ᠳᠤ -> ᠭᠠᠵᠠᠷ ᠲᠤ`、`ᠦᠨᠳᠦᠰᠦᠨ ᠤᠨ -> ᠦᠨᠳᠦᠰᠦᠨ ᠦ`）。
         #[arg(long)]
         grammar: bool,
 
-        /// Emit detailed JSON edits per line/input.
+        /// 输出逐词修改位置、同形类别与规则来源的 JSON 明细。
         #[arg(long)]
         detailed: bool,
     },
 
-    /// Check words against the dictionary, morphological analyzer, and orthographic laws.
+    /// 对文本执行词干/词缀切分、阴阳和谐核验与视觉同形词诊断。
     Check {
-        /// Text string to check (reads stdin if omitted).
+        /// 待核验的蒙古文字符串（缺省时读取标准输入）。
         #[arg(short, long)]
         text: Option<String>,
 
-        /// Only report words with orthographic mismatches or unlisted stems.
+        /// 筛选存在正字法差异或待登录词干的词条。
         #[arg(long)]
         issues_only: bool,
     },
 
-    /// Predict word completions, harmonized case suffixes, and next words.
+    /// 生成同形容错词干补全、和谐格词缀补全与语境下词预测。
     Predict {
-        /// Current prefix being typed (may be empty when `--context` is supplied, or end with MVS/NNBSP).
+        /// 当前正在输入的蒙古文前缀（可包含尾随 MVS/NNBSP，结合 `--context` 时可为空串）。
         #[arg(short, long, default_value = "")]
         prefix: String,
 
-        /// Preceding Traditional Mongolian sentence context.
+        /// 前文蒙古文语境字符串。
         #[arg(short, long)]
         context: Option<String>,
 
-        /// Number of top candidates to return.
+        /// 返回的候选数量上限。
         #[arg(short = 'k', long, default_value_t = 10)]
         top_k: usize,
     },
 
-    /// Transliterate Traditional Mongolian code points into distinguishable Latin characters.
+    /// 将传统蒙古文码位转换为可区分同形字母的拉丁转写表示。
     Translit {
-        /// Text string to transliterate (reads stdin if omitted).
+        /// 待转写的文本字符串（缺省时读取标准输入）。
         #[arg(short, long)]
         text: Option<String>,
     },
 
-    /// Build a corpus standard-spelling table for o/u and ö/ü equivalence classes.
+    /// 从 JSONL 语料统计构建 o/u 与 ö/ü 等价类标准写法表。
     Classes {
         #[arg(long, required = true, num_args = 1..)]
         text: Vec<PathBuf>,
@@ -115,7 +115,7 @@ enum Commands {
         share: f64,
     },
 
-    /// Standardize JSONL documents using a standard-spelling table, writing SHA256SUMS and report.json.
+    /// 按标准写法表批量正则化 JSONL 文档，同时生成 SHA256SUMS 与 report.json。
     Standardize {
         #[arg(long)]
         standard: PathBuf,
@@ -127,27 +127,27 @@ enum Commands {
         out_dir: PathBuf,
     },
 
-    /// Compute reference-free look-alike misuse rate against a standard-spelling table.
+    /// 基于标准写法表统计 JSONL 文本的同形异码率。
     StdRate {
         #[arg(long)]
         standard: PathBuf,
 
-        /// Specifications of the form `name=path:field`.
+        /// 输入规格，格式为 `名称=路径:字段名`。
         #[arg(long, required = true, num_args = 1..)]
         text: Vec<String>,
     },
 
-    /// Compute reference-aligned OCR look-alike misuse rate.
+    /// 基于参考文本对齐统计整页 OCR 输出的同形异码率。
     OcrRate {
         #[arg(long)]
         pages: PathBuf,
 
-        /// Specifications of the form `name=path`.
+        /// 预测文件规格，格式为 `名称=路径`。
         #[arg(long, required = true, num_args = 1..)]
         pred: Vec<String>,
     },
 
-    /// MultiLexNorm-compatible look-alike benchmark export, prediction, and scoring.
+    /// MultiLexNorm 格式基准集导出、预测与评分。
     Lexnorm {
         #[command(subcommand)]
         sub: LexnormSub,
@@ -165,14 +165,14 @@ enum LexnormMethod {
 
 #[derive(Subcommand, Debug)]
 enum LexnormSub {
-    /// Export gold JSONL to MultiLexNorm `raw<TAB>norm` TSV format.
+    /// 将基准 JSONL 导出为 MultiLexNorm `raw<TAB>norm` TSV 格式。
     Tsv {
         #[arg(long)]
         gold: PathBuf,
         #[arg(long)]
         out: PathBuf,
     },
-    /// Generate unit predictions `{id, pred}` on a gold JSONL file.
+    /// 在基准 JSONL 上生成逐单元预测文件 `{id, pred}`。
     Predict {
         #[arg(long)]
         gold: PathBuf,
@@ -183,7 +183,7 @@ enum LexnormSub {
         #[arg(long)]
         out: PathBuf,
     },
-    /// Score one or more prediction files (`name=path`) against a gold JSONL file.
+    /// 评估一个或多个预测文件（`名称=路径`）在基准 JSONL 上的各项指标。
     Score {
         #[arg(long)]
         gold: PathBuf,

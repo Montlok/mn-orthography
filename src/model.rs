@@ -1,5 +1,5 @@
-//! Core Traditional Mongolian orthography engine: binary model loader, hybrid rules + lexicon +
-//! LightGBM restoration, dictionary/orthography checker, and prefix + morphological input predictor.
+//! 传统蒙古文正字法核心引擎：负责 `MNOR` v1 二进制模型解码、规律 + 词表 + LightGBM 混合正字法恢复、
+//! 词典与构词核验（`check`）以及同形容错前缀与格词缀输入预测（`predict`）。
 
 use std::collections::HashMap;
 use std::io::{self, ErrorKind, Read};
@@ -24,14 +24,15 @@ use crate::translit::tr;
 
 const EMBEDDED_MODEL_GZ: &[u8] = include_bytes!("../data/orthography.bin.gz");
 
+/// 正字法推理架构模式。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "snake_case")]
 pub enum EngineMode {
-    /// Grammatical laws + UTN #57 visual-class lexicon + LightGBM-gated dictionary & context reranking.
+    /// 音系与形态规律 + UTN #57 视觉等价类词表 + LightGBM 词源后验校验与上下文同形词重排。
     Hybrid,
-    /// Grammatical laws + UTN #57 visual-class lexicon + Cyrillic dictionary without LightGBM.
+    /// 音系与形态规律 + UTN #57 视觉等价类词表 + 西里尔核实词表。
     Laws,
-    /// Phonological i/y & harmony laws + pure LightGBM slot classifier (no lexicon lookup).
+    /// 音系边界和谐律 + LightGBM 音位配列决策树分类器。
     Lgbm,
 }
 
@@ -177,17 +178,17 @@ fn read_front_coded_strings(bytes: &[u8], cursor: &mut usize) -> io::Result<Vec<
 }
 
 impl Engine {
-    /// Load the default embedded `orthography.bin.gz` model in `EngineMode::Hybrid`.
+    /// 以默认混合模式（`EngineMode::Hybrid`）加载内置的压缩模型。
     pub fn embedded() -> io::Result<Self> {
         Self::from_gzip_bytes(EMBEDDED_MODEL_GZ, EngineMode::Hybrid)
     }
 
-    /// Load the default embedded model with a specific [`EngineMode`].
+    /// 以指定的 [`EngineMode`] 加载内置的压缩模型。
     pub fn embedded_with_mode(mode: EngineMode) -> io::Result<Self> {
         Self::from_gzip_bytes(EMBEDDED_MODEL_GZ, mode)
     }
 
-    /// Decode a gzipped `MNOR` v1 binary model buffer.
+    /// 解压并加载 `MNOR` v1 格式的 gzip 模型字节流。
     pub fn from_gzip_bytes(gz_bytes: &[u8], mode: EngineMode) -> io::Result<Self> {
         let mut decoder = GzDecoder::new(gz_bytes);
         let mut raw = Vec::new();
@@ -195,6 +196,7 @@ impl Engine {
         Self::from_raw_bytes(&raw, mode)
     }
 
+    /// 解析 `MNOR` v1 二进制模型字节流并构建内存索引。
     pub fn from_raw_bytes(bytes: &[u8], mode: EngineMode) -> io::Result<Self> {
         if bytes.len() < 8 || &bytes[0..8] != b"MNOR\x01\x00\x00\x00" {
             return Err(io::Error::new(
@@ -205,7 +207,7 @@ impl Engine {
         let mut cursor = 8usize;
         let shaper = default_shaper();
 
-        // 1. Vocabulary table (front-coded)
+        // 1. 前缀压缩词表（含正式文献频次、语境频次与词典收录标记）
         let vocab_len = read_u32(bytes, &mut cursor)? as usize;
         let mut vocab = Vec::with_capacity(vocab_len);
         let mut word_to_id = HashMap::with_capacity(vocab_len);
@@ -256,18 +258,20 @@ impl Engine {
             });
         }
 
-        // Build folded prefix index for look-alike tolerant input completion
+        // 构建 o/u、ö/ü 折叠有序前缀索引，用于同形容错输入补全
         let mut folded_prefix_index: Vec<(String, u32)> = vocab
             .iter()
             .enumerate()
             .filter(|(_, e)| {
-                e.word != "<s>" && e.word != "</s>" && (e.formal_count >= 2 || e.in_dictionary)
+                e.word != "<s>"
+                    && e.word != "</s>"
+                    && (e.formal_count >= 2 || e.ctx_count >= 5 || e.in_dictionary)
             })
             .map(|(i, e)| (fold_ou(&e.word), i as u32))
             .collect();
         folded_prefix_index.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
 
-        // Build visual equivalence classes from formal_stems (count >= 3)
+        // 按 UTN #57 书写单元序列聚合高频词干的视觉等价类
         let mut class_accum: HashMap<ShapeKey, HashMap<String, u32>> = HashMap::new();
         for (stem, &cnt) in &formal_stems {
             if cnt < 3 || stem == "<s>" || stem == "</s>" {
@@ -299,7 +303,7 @@ impl Engine {
             let mut vec_entries: Vec<(String, u32)> = bag.into_iter().collect();
             vec_entries.sort_unstable_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
 
-            // Build homograph groups by character length (formal count >= 3, no MVS)
+            // 按等长单纯词干聚合多拼法同形词簇，供上下文模型消岐
             let mut by_len: HashMap<usize, Vec<String>> = HashMap::new();
             for (sp, cnt) in &vec_entries {
                 if *cnt >= 3 && !sp.contains(MVS) {
@@ -317,7 +321,7 @@ impl Engine {
             classes.insert(sk, vec_entries);
         }
 
-        // 2. Table spellings
+        // 2. 圆唇元音等价类标准写法表
         let ts_len = read_u32(bytes, &mut cursor)? as usize;
         let mut table_spellings = HashMap::with_capacity(ts_len);
         for _ in 0..ts_len {
@@ -326,7 +330,7 @@ impl Engine {
             table_spellings.insert(k, v);
         }
 
-        // 3. Cyrillic-verified full words and verb roots
+        // 3. 西里尔词头交叉核实的传统蒙古文整词与动词词根
         let cyr_full_list = read_front_coded_strings(bytes, &mut cursor)?;
         let mut cyr_dict = HashMap::with_capacity(cyr_full_list.len());
         for w in cyr_full_list {
@@ -338,7 +342,7 @@ impl Engine {
             cyr_roots.entry(shape_key(&shaper, &w)).or_insert(w);
         }
 
-        // 4. Suffix pairs
+        // 4. 阴阳配对的 MVS/NNBSP 附加成分表
         let suf_len = read_u32(bytes, &mut cursor)? as usize;
         let mut allomorphs: HashMap<String, (String, String)> = HashMap::new();
         for _ in 0..suf_len {
@@ -377,7 +381,7 @@ impl Engine {
             }
         }
 
-        // 5. Context statistics
+        // 5. 双侧词干二元共现、前接词缀转移与句末标点统计
         let ctx_total = read_u64(bytes, &mut cursor)? as f64;
         let bi_len = read_u32(bytes, &mut cursor)? as usize;
         let mut bigrams = HashMap::with_capacity(bi_len);
@@ -411,7 +415,7 @@ impl Engine {
             right_punct.insert((wid, cp), cnt);
         }
 
-        // 6. LightGBM ensembles
+        // 6. LightGBM 树集成模型（音位配列模型与上下文消岐模型）
         let lgbm_oov = LgbmEnsemble::decode(bytes, &mut cursor)?;
         let lgbm_ctx = LgbmEnsemble::decode(bytes, &mut cursor)?;
 
@@ -1012,8 +1016,8 @@ impl Engine {
                 if root_len < 3 || !raw_root_chars.iter().copied().any(is_vowel) {
                     continue;
                 }
-                // Poppe §224: velar-initial verbal suffixes (-gul/-gül, -gad/-ged, -garai/-gerei)
-                // attach after vowels/diphthongs or liquids l/r, never after nasal n!
+                // Poppe §224：以喉音 `ᠭ` 起始的使动与副动词后缀（`-ᠭᠤᠯ/-ᠭᠦᠯ`、`-ᠭᠠᠳ/-ᠭᠡᠳ`、`-ᠭᠠᠷᠠᠢ/-ᠭᠡᠷᠡᠢ`）
+                // 连接在元音、双元音或流音 `ᠯ/ᠷ` 结尾的动词词根之后。
                 if suf_cand.starts_with('ᠭ')
                     && matches!(
                         suf_cand,
@@ -1352,7 +1356,7 @@ impl Engine {
         };
         let plain_len = plain_lookup.chars().count();
 
-        // 1. Contextual Homograph Reranker (LightGBM) — disambiguates minority/unattested homographs in context
+        // 阶段 1：基于上下文特征的 LightGBM 同形词重排器
         if self.mode == EngineMode::Hybrid && !has_mvs_tail && !front_lock && !glyph_mode {
             if let Some(group) = self.homograph_groups.get(&plain_lookup) {
                 let grp_formal_tot: u32 = group
@@ -1400,7 +1404,7 @@ impl Engine {
             }
         }
 
-        // 2. Formal Visual-Class Lexicon Lookup
+        // 阶段 2：基于 UTN #57 书写单元的正式词表视觉等价类检索
         let vk = shape_key(&self.shaper, &plain_lookup);
         let spellings = self.classes.get(&vk);
         if let Some(sp_list) = spellings {
@@ -1501,7 +1505,7 @@ impl Engine {
             }
         }
 
-        // 3. Direct table_spellings lookup
+        // 阶段 3：圆唇元音标准写法表精确检索
         if let Some(ts) = self.table_spellings.get(&fold_ou(&plain_lookup)) {
             if ts.chars().count() == plain_len
                 && (!front_lock || definite_class(ts) != Some(VowelClass::Back))
@@ -1514,7 +1518,7 @@ impl Engine {
             }
         }
 
-        // 4. Human-curated Cyrillic-verified dictionary (LightGBM-gated in Hybrid mode)
+        // 阶段 4：西里尔词头核实词典检索（混合模式下结合 LightGBM 首音节音位后验联合判定）
         if !self.is_attested_anywhere(&plain_lookup) && spellings.is_none() {
             if let Some(listed) = self.cyr_dict.get(&vk).or_else(|| self.cyr_roots.get(&vk)) {
                 let listed_chars: Vec<char> = listed.chars().collect();
@@ -1561,14 +1565,14 @@ impl Engine {
             }
         }
 
-        // 5. Morphological Root+Suffix Decomposition
+        // 阶段 5：屈折/派生后缀剥离与词根形态回查
         if !has_mvs_tail {
             if let Some(decomp) = self.decompose_root_lookup(s_body, glyph_mode) {
                 return (decomp, "root_decomp");
             }
         }
 
-        // 6. Phonological Laws + LightGBM OOV Classifier
+        // 阶段 6：词干内部音系和谐律与长词 LightGBM 音位推断
         let harm = self.harmonize_body_laws(s_body, has_mvs_tail);
         if self.mode == EngineMode::Hybrid && !has_mvs_tail && !glyph_mode {
             let lgbm_out = self.predict_lgbm_oov(&harm);
@@ -1633,7 +1637,7 @@ impl Engine {
     }
 
     fn parse_stem_punct_suffix(orig_core: &str) -> Option<(&str, &str, &str)> {
-        // Match `^([ᠠ-ᢪ\u180b-\u180d\u180f]+)([^ᠠ-ᢪ\u180e\u202f]+)([\u180e\u202f][ᠠ-ᢪ\u180b-\u180f\u202f]+)$`
+        // 解析形如 `词干 + 书名号/引号 + MVS/NNBSP + 附加成分` 的复合词元
         let mut s1_end = 0usize;
         for (idx, ch) in orig_core.char_indices() {
             if ('\u{1820}'..='\u{18aa}').contains(&ch)
@@ -1674,17 +1678,47 @@ impl Engine {
         Some((&orig_core[..s1_end], &rem[..m_end], suf_part))
     }
 
-    /// Restore standard orthography on `text`, returning `(normalized_text, edits)`.
+    /// 对输入文本执行视觉等价正字法恢复，返回 `(规范化文本, 修改明细列表)`。
     pub fn correct_text_detailed(&self, text: &str, glyph_mode: bool) -> (String, Vec<WordEdit>) {
         self.correct_text_with_options(text, glyph_mode, true)
     }
 
-    /// Restore both look-alike code points and visible suffix allomorphs (Poppe §§281–309).
+    /// 同时执行同形码位恢复与格附加成分音变校对（Poppe §§281–309）。
     pub fn correct_grammar(&self, text: &str) -> String {
         self.correct_text_with_options(text, false, false).0
     }
 
     pub fn correct_text_with_options(
+        &self,
+        text: &str,
+        glyph_mode: bool,
+        same_rendering: bool,
+    ) -> (String, Vec<WordEdit>) {
+        let (first_text, mut edits) = self.correct_single_pass(text, glyph_mode, same_rendering);
+        if edits.is_empty() {
+            return (first_text, edits);
+        }
+        let (second_text, second_edits) =
+            self.correct_single_pass(&first_text, glyph_mode, same_rendering);
+        if second_edits.is_empty() {
+            return (first_text, edits);
+        }
+        for se in second_edits {
+            if let Some(existing) = edits.iter_mut().find(|e| e.token_index == se.token_index) {
+                existing.after = se.after;
+                existing.kinds = edit_kinds(&existing.before, &existing.after)
+                    .into_iter()
+                    .map(str::to_string)
+                    .collect();
+            } else {
+                edits.push(se);
+            }
+        }
+        edits.sort_by_key(|e| e.token_index);
+        (second_text, edits)
+    }
+
+    fn correct_single_pass(
         &self,
         text: &str,
         glyph_mode: bool,
@@ -1725,7 +1759,7 @@ impl Engine {
             let trail = slots[idx].trail;
             let ci = slots[idx].chunk_idx;
 
-            // Leading MVS/NNBSP detached suffix (e.g. ` \u180eᠨᠡᠷ`)
+            // 处理以 MVS/NNBSP 起始的独立附加成分片段
             let first_ch = orig_core.chars().next().unwrap_or('\0');
             if (first_ch == MVS || first_ch == NNBSP) && prev_fixed_mvs.is_some() {
                 let p_prev = prev_fixed_mvs.as_deref().unwrap_or("");
@@ -1774,7 +1808,7 @@ impl Engine {
                 }
             }
 
-            // Check internal non-Mongolian characters (e.g. STEM + `》` + MVS + SUFFIX)
+            // 处理词干与附加成分之间带有书名号或引号的词元
             let has_non_mn = orig_core.chars().any(|ch| {
                 !(('\u{1820}'..='\u{18aa}').contains(&ch)
                     || is_variation_selector(ch)
@@ -1978,8 +2012,7 @@ impl Engine {
         self.correct_text_detailed(text, false).0
     }
 
-    /// Normalize a batch of related sentences (e.g. a document), automatically detecting
-    /// glyph-encoded passages where consonant look-alikes (`t/d`, `q/g`) were merged.
+    /// 按文档或段落批量执行正字法恢复，自动识别辅音同形归并（`t/d`、`q/g`）达到字形编码密度阈值的文本段。
     pub fn correct_batch<S: AsRef<str>>(&self, sentences: &[S]) -> Vec<String> {
         let normal: Vec<String> = sentences
             .iter()
@@ -2011,8 +2044,9 @@ impl Engine {
         }
     }
 
-    // ── Dictionary & Orthography Verification (`check`) ──
+    // ── 词典与形态正字法核验（`check`） ──
 
+    /// 对文本中的每个蒙古文词元进行词干/词缀切分、阴阳和谐判定、词表检索与同形词簇诊断。
     pub fn check_text(&self, text: &str) -> Vec<WordCheck> {
         let (_, edits) = self.correct_text_detailed(text, false);
         let mut edit_by_idx: HashMap<usize, &WordEdit> = HashMap::new();
@@ -2108,8 +2142,9 @@ impl Engine {
         results
     }
 
-    // ── Input Prediction & Morphological Completion (`predict`) ──
+    // ── 输入预测与形态补全（`predict`） ──
 
+    /// 根据当前输入前缀与前文语境，返回词干补全、和谐格词缀补全及下词预测候选。
     pub fn predict(
         &self,
         prefix: &str,
@@ -2136,7 +2171,7 @@ impl Engine {
             .as_deref()
             .and_then(|s| self.word_to_id.get(s).copied());
 
-        // Case 1: Empty prefix with context -> predict next words + morphological suffixes!
+        // 情形 1：前缀为空且提供上文时，联合输出高频下词预测与前词和谐格词缀建议
         if prefix.is_empty() {
             if let Some(pid) = prev_id {
                 if let Some(nexts) = self.next_by_left.get(&pid) {
@@ -2167,7 +2202,7 @@ impl Engine {
             return out;
         }
 
-        // Case 2: Prefix contains MVS/NNBSP (e.g. `ᠮᠣᠩᠭᠣᠯ ` or `ᠮᠣᠩᠭᠣᠯ ᠤ`) -> morphological suffix completion!
+        // 情形 2：前缀包含 MVS/NNBSP（如 `ᠮᠣᠩᠭᠣᠯ `），按词干末音与阴阳属性生成格词缀补全
         if prefix.contains(MVS) || prefix.contains(NNBSP) {
             let sep_char = if prefix.contains(NNBSP) { NNBSP } else { MVS };
             let norm_pref = prefix.replace(NNBSP, "\u{180e}");
@@ -2188,7 +2223,7 @@ impl Engine {
             }
         }
 
-        // Case 3: Stem prefix completion (tolerant to o/u and ö/ü look-alike typing!)
+        // 情形 3：词干前缀补全（通过折叠索引同时召回 o/u 与 ö/ü 同形前缀候选，并结合二元语境排序）
         let (plain_pref, _) = lookup_form(prefix);
         let folded_pref = fold_ou(&plain_pref);
         let start_idx = self
@@ -2221,15 +2256,13 @@ impl Engine {
             let len_penalty = (entry.word.chars().count().saturating_sub(plain_pref.chars().count())
                 as f64)
                 * 0.08;
-            let score = (entry.formal_count as f64 + 1.0).ln()
+            let eff_freq = (entry.formal_count as f64) + 0.35 * (entry.ctx_count as f64);
+            let score = (eff_freq + 1.0).ln()
                 + bi_bonus
                 + exact_bonus
                 + dict_bonus
                 - len_penalty;
             candidates_map.insert(*vid, score);
-            if candidates_map.len() >= 4000 {
-                break;
-            }
         }
 
         let mut scored: Vec<(u32, f64)> = candidates_map.into_iter().collect();
@@ -2246,7 +2279,7 @@ impl Engine {
             });
         }
 
-        // If the prefix itself is already a complete stem, also append top grammatical suffix completions!
+        // 当前缀本身已构成有效词干且候选数富余时，追加对应的和谐格附加成分形式
         if out.len() < k && plain_pref.chars().count() >= 2 {
             let fixed_pref = self.correct_text(prefix);
             for mut item in self.suggest_suffixes_for_stem(&fixed_pref) {

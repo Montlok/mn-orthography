@@ -1,5 +1,5 @@
-//! Phonological harmony laws, particle allomorphy (Poppe §§32–34, §§281–309),
-//! productive morphological suffixes, and LightGBM phonotactic feature extraction.
+//! 传统蒙古文元音和谐律、半元音/元音分布律、格附加成分音变规则（Poppe §§32–34, §§281–309）
+//! 以及 LightGBM 音位配列特征提取。
 
 use crate::shaping::{
     is_loan_letter, is_variation_selector, lookup_form, project_to_raw, to_back_vowel,
@@ -51,7 +51,7 @@ pub fn is_native_vowel(ch: char) -> bool {
     matches!(ch, 'ᠠ' | 'ᠡ' | 'ᠢ' | 'ᠣ' | 'ᠤ' | 'ᠥ' | 'ᠦ')
 }
 
-/// Poppe §32: suffix harmony is governed by the last non-neutral vowel of the stem.
+/// Poppe §32：词干末个阳性或阴性元音决定后续附加成分的和谐类别。
 pub fn definite_class(text: &str) -> Option<VowelClass> {
     for ch in text.chars().rev() {
         if is_back_vowel(ch) {
@@ -64,11 +64,12 @@ pub fn definite_class(text: &str) -> Option<VowelClass> {
     None
 }
 
+/// 返回词干的附加成分和谐类别；仅含中性元音 `ᠢ` 的词干归入阴性类。
 pub fn vowel_class(stem: &str) -> VowelClass {
     definite_class(stem).unwrap_or(VowelClass::Front)
 }
 
-/// Sound class of the final Mongolian letter governing suffix `t/d` and genitive/accusative allomorphs.
+/// 判定前接词串末尾蒙古文字母的语音类别，用于选择格附加成分的 `t/d` 及属格/宾格/造格变体。
 pub fn final_kind(text: &str) -> Option<FinalSound> {
     for ch in text.chars().rev() {
         if ('\u{1820}'..='\u{18aa}').contains(&ch) {
@@ -86,10 +87,10 @@ pub fn final_kind(text: &str) -> Option<FinalSound> {
     None
 }
 
-/// MVS-aware glide/vowel law (`i` vs `y`):
-/// 1. After a vowel (`a, e, o, u, ö, ü, ē` or word-final `i`), `y` not followed by `[FVS/MVS]* + vowel` -> `i`.
-/// 2. After any vowel (`a..ē`), `i` immediately followed by `MVS? + vowel` -> `y` (never across FVS like `nei²irag`).
-/// 3. Word-final `y` after a consonant -> `i` (`eky -> eki`, `y¹y -> y¹i`).
+/// 兼顾 `MVS` 与 `FVS` 的半元音 `ᠶ` / 元音 `ᠢ` 分布规范：
+/// 1. 元音（`a, e, o, u, ö, ü, ē`）之后的 `ᠶ`，仅在后接 `[FVS/MVS]* + 元音` 时保持 `ᠶ`，其余位置归为双元音尾 `ᠢ`；
+/// 2. 元音之后紧接 `MVS? + 元音` 的 `ᠢ` 归为元音间半元音 `ᠶ`；
+/// 3. 辅音之后的词末 `ᠶ` 归为词尾元音 `ᠢ`（如 `ᠡᢈᠶ -> ᠡᢈᠢ`、`ᠶ᠋ᠶ -> ᠶ᠋ᠢ`）。
 pub fn standard_iy(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let n = chars.len();
@@ -98,7 +99,7 @@ pub fn standard_iy(text: &str) -> String {
     }
     let mut out = chars.clone();
 
-    // Pass 1: (?<=[ᠠᠡᠣ-ᠧ])ᠶ(?![᠋-᠏]*[ᠠ-ᠧ])
+    // 规则 1：元音后位于闭音节或词尾的 `ᠶ -> ᠢ`
     for i in 1..n {
         if out[i] == 'ᠶ' {
             let prev = out[i - 1];
@@ -115,7 +116,7 @@ pub fn standard_iy(text: &str) -> String {
         }
     }
 
-    // Pass 2: (?<=[ᠠ-ᠧ])ᠢ(?=᠎?[ᠠ-ᠧ])
+    // 规则 2：元音后紧接（含经 MVS 分写）另一元音的 `ᠢ -> ᠶ`
     for i in 1..n {
         if out[i] == 'ᠢ' && ('\u{1820}'..='\u{1827}').contains(&out[i - 1]) {
             let nxt_vowel = if i + 1 < n && ('\u{1820}'..='\u{1827}').contains(&out[i + 1]) {
@@ -129,7 +130,7 @@ pub fn standard_iy(text: &str) -> String {
         }
     }
 
-    // Pass 3: Post-consonantal word-final `ᠶ` -> `ᠢ`
+    // 规则 3：辅音后的词末 `ᠶ -> ᠢ`
     if out[n - 1] == 'ᠶ' {
         let mut k = n - 1;
         while k > 0 {
@@ -146,8 +147,7 @@ pub fn standard_iy(text: &str) -> String {
     out.into_iter().collect()
 }
 
-/// Split a token into `(leading_non_letters, core, trailing_non_letters)`, keeping a leading MVS/NNBSP
-/// attached when the token begins with an explicit suffix separator.
+/// 将词元切分为 `(前导标点, 蒙古文核心串, 尾随标点)`；若核心串前紧邻显式附加成分分隔符 `MVS/NNBSP`，则将其并入核心串。
 pub fn split_token_punctuation(token: &str) -> (&str, &str, &str) {
     let mut first_byte: Option<usize> = None;
     let mut prev_sep_byte: Option<usize> = None;
@@ -179,7 +179,7 @@ pub fn split_token_punctuation(token: &str) -> (&str, &str, &str) {
     }
 }
 
-/// Split MVS-normalized word into `(stem, suffixes)`; a separated single final `a/e` stays in `stem`.
+/// 将 `MVS/NNBSP` 连接的词串切分为 `(词干, 附加成分序列)`；紧接词干分写的词尾单元音 `ᠠ/ᠡ` 归属于词干本体。
 pub fn split_word(word_mvs: &str) -> (String, Vec<String>) {
     let normalized = word_mvs.replace(NNBSP, "\u{180e}");
     let mut iter = normalized.split(MVS);
@@ -376,7 +376,7 @@ pub fn particle_form_raw(
     project_to_raw(suffix, &target_plain).unwrap_or(target_plain)
 }
 
-/// Productive attached inflectional and derivational suffixes `(back, front)` for root lookup.
+/// 用于词根剥离回查的高能产屈折与派生后缀表 `(阳性形式, 阴性形式)`。
 pub const PRODUCTIVE_SUFFIXES: &[(&str, &str)] = &[
     ("ᠭᠰᠠᠨ", "ᠭᠰᠡᠨ"),
     ("ᠭᠠᠳ", "ᠭᠡᠳ"),
@@ -454,7 +454,7 @@ fn f32_round(v: f64) -> f64 {
     (v as f32) as f64
 }
 
-/// Extract the exact 28-dimensional phonotactic feature vector for the `lgbm_oov` ensemble.
+/// 为 `lgbm_oov` 树集成提取 28 维音位配列与构词特征向量（保持 `f32` 舍入精度以对齐训练端数值）。
 pub fn extract_oov_slot_features(plain_chars: &[char], pos: usize, slot_kind: SlotKind) -> [f64; 28] {
     let n = plain_chars.len();
     let vowels: Vec<usize> = plain_chars

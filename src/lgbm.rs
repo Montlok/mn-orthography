@@ -1,16 +1,19 @@
-//! Native pure-Rust LightGBM gradient-boosted decision tree evaluator.
+//! 原生纯 Rust 实现的 LightGBM 梯度提升决策树（GBDT）二分类推理器。
 
 use std::io::{self, ErrorKind};
 
+/// 决策树内部节点，按 `feature <= threshold` 分支，缺失值（`NaN`）按 `default_left` 路由。
 #[derive(Clone, Copy, Debug)]
 pub struct InternalNode {
     pub split_feature: u16,
     pub default_left: bool,
     pub threshold: f64,
+    /// 子节点引用：`>= 0` 表示内部节点下标，`< 0` 表示叶子节点编码 `-(leaf_index + 1)`。
     pub left_child: i32,
     pub right_child: i32,
 }
 
+/// 单棵回归决策树结构。
 #[derive(Clone, Debug)]
 pub struct Tree {
     pub root: i32,
@@ -19,6 +22,7 @@ pub struct Tree {
 }
 
 impl Tree {
+    /// 计算输入特征向量在当前决策树上的叶子输出值。
     #[inline]
     pub fn eval(&self, features: &[f64]) -> f64 {
         let mut cur = self.root;
@@ -44,6 +48,7 @@ impl Tree {
     }
 }
 
+/// LightGBM 决策树集成模型，累加各树对数几率并通过 Sigmoid 映射为后验概率。
 #[derive(Clone, Debug)]
 pub struct LgbmEnsemble {
     pub sigmoid: f64,
@@ -51,6 +56,7 @@ pub struct LgbmEnsemble {
 }
 
 impl LgbmEnsemble {
+    /// 计算正类后验概率 `P(y = 1 | features)`。
     #[inline]
     pub fn predict_proba(&self, features: &[f64]) -> f64 {
         let mut sum = 0.0_f64;

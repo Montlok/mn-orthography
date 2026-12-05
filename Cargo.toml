@@ -2,7 +2,8 @@
 name = "mn-orthography"
 version = "0.2.0"
 edition = "2021"
-description = "Traditional Mongolian (Hudum) orthography restoration, dictionary checking, input prediction, and look-alike evaluation"
+rust-version = "1.85"
+description = "Pure-Rust Traditional Mongolian (Hudum) orthography restoration, morphological lexicon verification, input prediction, and MultiLexNorm evaluation"
 license = "Apache-2.0"
 repository = "https://github.com/Montlok/mn-orthography"
 keywords = ["mongolian", "orthography", "hudum", "lightgbm", "nlp"]

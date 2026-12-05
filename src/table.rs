@@ -1,4 +1,4 @@
-//! Look-alike equivalence class table builder, standardizer, and reference-free misuse rate.
+//! 同形异码圆唇元音等价类建表（`classes`）、基于表的文本正则化（`standardize`）与表对齐指标（`std-rate`）。
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs::{self, File};
@@ -36,7 +36,7 @@ pub fn fold_u_to_o(word: &str) -> String {
         .collect()
 }
 
-/// Strip leading and trailing characters outside `U+1820..=U+18AA`.
+/// 提取词元起止蒙古文字母（`U+1820..=U+18AA`）之间的核心子串。
 pub fn core(token: &str) -> &str {
     let mut start: Option<usize> = None;
     let mut end: usize = 0;
@@ -54,8 +54,7 @@ pub fn core(token: &str) -> &str {
     }
 }
 
-/// Split `text` into alternating `[unit_0, sep_0, unit_1, sep_1, ..., unit_n]` slices
-/// (matching Python `re.split(r"([\s\u180e\u202f\u00a0]+)", text)`).
+/// 将输入文本按空白符、`MVS`、`NNBSP` 与 `NBSP` 交替切分为 `[书写单元_0, 分隔符_0, 书写单元_1, ...]` 切片序列。
 pub fn split_with_separators(text: &str) -> Vec<&str> {
     let mut parts = Vec::new();
     let mut last_idx = 0usize;
@@ -66,7 +65,7 @@ pub fn split_with_separators(text: &str) -> Vec<&str> {
         match in_sep {
             None => {
                 if sep {
-                    // Leading separator: emit empty unit first
+                    // 文本以分隔符起始时先推入空单元槽位以维持奇偶交替不变式
                     parts.push(&text[0..0]);
                     last_idx = idx;
                 }
@@ -94,7 +93,7 @@ pub fn split_with_separators(text: &str) -> Vec<&str> {
     parts
 }
 
-/// Non-empty unit pieces between separators.
+/// 返回分隔符之间的全部有效书写单元切片。
 pub fn units(text: &str) -> Vec<&str> {
     split_with_separators(text)
         .into_iter()
@@ -198,7 +197,7 @@ pub struct StandardizeCounts {
     pub letters_changed: u64,
 }
 
-/// Rewrite decidable units in `text` according to `standard`, preserving all separators and edge bytes.
+/// 将 `text` 中落入可判定等价类的单元替换为 `standard` 标准拼法，其余分隔符与两侧标点保持逐字节一致。
 pub fn standardize_text(
     text: &str,
     standard: &BTreeMap<String, String>,

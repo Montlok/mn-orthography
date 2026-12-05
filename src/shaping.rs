@@ -1,4 +1,4 @@
-//! Visual-shape equivalence under UTN #57 / GB/T 25914-2023 (`mongol-norm`) and slot projection.
+//! 基于 UTN #57 / GB/T 25914-2023（`mongol-norm`）的书写单元字形等价判定与原位槽位投影。
 
 use mongol_norm::{Locale, Shaper, WrittenUnit};
 
@@ -60,8 +60,7 @@ pub fn fold_ou(text: &str) -> String {
         .collect()
 }
 
-/// Detect whether `raw_stem` contains National Library front velars (`U+1888` `ᢈ` / `U+1889` `ᢉ`)
-/// in a non-palatal context (not immediately followed by `ᠢ` `i`) and without foreign loan letters.
+/// 检测词干在一般音节环境中是否包含文献前舌喉音字母（`ᢈ` `U+1888` / `ᢉ` `U+1889`），据此判定本土词干的阴性元音和谐锁定状态。
 pub fn has_non_palatal_front_velar(raw_stem: &str) -> bool {
     if !raw_stem.contains('ᢈ') && !raw_stem.contains('ᢉ') {
         return false;
@@ -84,7 +83,7 @@ pub fn has_non_palatal_front_velar(raw_stem: &str) -> bool {
     false
 }
 
-/// Strip variation selectors and fold `ᢈ -> ᠬ`, `ᢉ -> ᠭ`, returning `(plain_string, char_indices_in_raw)`.
+/// 生成用于词表检索的名义字母序列（折叠自由变体选择符并将 `ᢈ -> ᠬ`、`ᢉ -> ᠭ`），同时返回各名义字母在原串中的字符下标。
 pub fn lookup_form(word: &str) -> (String, Vec<usize>) {
     let mut plain = String::with_capacity(word.len());
     let mut indices = Vec::with_capacity(word.chars().count());
@@ -103,8 +102,7 @@ pub fn lookup_form(word: &str) -> (String, Vec<usize>) {
     (plain, indices)
 }
 
-/// Project letter-level substitutions from `target_plain` back onto `raw`, preserving all FVS slots
-/// and keeping National Library `ᢈ`/`ᢉ` code points when the target slot remains a velar.
+/// 将名义字母序列上的替换逐位投影回原词对应字符下标，完整保留原有的自由变体选择符槽位与前舌喉音 `ᢈ`/`ᢉ` 编码。
 pub fn project_to_raw(raw: &str, target_plain: &str) -> Option<String> {
     let (plain, idx) = lookup_form(raw);
     let plain_chars: Vec<char> = plain.chars().collect();
@@ -125,7 +123,7 @@ pub fn project_to_raw(raw: &str, target_plain: &str) -> Option<String> {
     Some(out.into_iter().collect())
 }
 
-/// Fold `ᢈ`/`ᢉ` for UTN #57 shaping so feminine front bows match across look-alike vowel slots.
+/// 将文献前舌喉音 `ᢈ`/`ᢉ` 及其相邻元音归一化为对应的阴性喉音弓形序列，以供 UTN #57 字形引擎计算书写单元。
 pub fn natlib_fold_for_shaper(word: &str) -> String {
     if !word.contains('ᢈ') && !word.contains('ᢉ') {
         return word.to_string();
@@ -160,7 +158,7 @@ pub fn natlib_fold_for_shaper(word: &str) -> String {
     chars.into_iter().collect()
 }
 
-/// Convert internal MVS-separated word into UTN #57 presentation (`MVS` before final `a/e`, `NNBSP` before suffixes).
+/// 将内部以 `MVS` 连接的词串转换为 UTN #57 标准整词呈现形式（词干分写尾元音 `a/e` 前使用 `MVS`，附加成分前使用 `NNBSP`）。
 pub fn presentation_for_shaper(word: &str) -> String {
     let folded = natlib_fold_for_shaper(word).replace(NNBSP, "\u{180e}");
     let parts: Vec<&str> = folded.split(MVS).collect();
@@ -183,7 +181,7 @@ pub fn presentation_for_shaper(word: &str) -> String {
     stem
 }
 
-/// Visual key representing UTN #57 canonical written units.
+/// UTN #57 规范书写单元序列对应的视觉等价键。
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ShapeKey {
     Units(Vec<WrittenUnit>),
@@ -230,7 +228,7 @@ pub fn is_allowed_true_pair(a: char, b: char, allow_consonants: bool) -> bool {
     }
 }
 
-/// Check strict visual equivalence under UTN #57 plus font look-alike pair invariance.
+/// 校验两个等长蒙古文串是否同时满足字体同形字母对约束与 UTN #57 书写单元序列一致性。
 pub fn same_shape_true(shaper: &Shaper, a: &str, b: &str, allow_consonants: bool) -> bool {
     if a.chars().count() != b.chars().count() {
         return false;
@@ -250,7 +248,7 @@ pub fn same_shape_true(shaper: &Shaper, a: &str, b: &str, allow_consonants: bool
     shape_key(shaper, a) == shape_key(shaper, b)
 }
 
-/// Classify a character substitution into one of the standard look-alike categories.
+/// 判定单字符替换所属的标准同形异码类别（`ou`, `oeue`, `harmony`, `td`, `iy`, `gq`, `other`）。
 pub fn pair_kind(a: char, b: char) -> &'static str {
     let (x, y) = if a <= b { (a, b) } else { (b, a) };
     match (x, y) {
@@ -264,7 +262,7 @@ pub fn pair_kind(a: char, b: char) -> &'static str {
     }
 }
 
-/// Sorted distinct look-alike categories where two equal-length strings differ.
+/// 返回两个等长字符串全部差异位所属的有序去重同形类别列表。
 pub fn edit_kinds(raw: &str, norm: &str) -> Vec<&'static str> {
     let mut kinds: Vec<&'static str> = raw
         .chars()

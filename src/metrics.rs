@@ -1,4 +1,4 @@
-//! MultiLexNorm-compatible benchmark scoring (`lexnorm`) and reference-aligned OCR misuse rate (`ocr-rate`).
+//! MultiLexNorm（W-NUT 2021）规范化评测（`lexnorm`）与参考文本对齐的整页 OCR 同形异码率统计（`ocr-rate`）。
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
@@ -106,7 +106,7 @@ pub struct LexnormScore {
     pub decision_points: BTreeMap<String, u64>,
 }
 
-/// Split `text` into unit cores (`split_units` in `lexnorm.py`).
+/// 提取句子中按空白与 `MVS/NNBSP` 分隔的全部核心书写单元。
 pub fn split_units(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     for (idx, part) in split_with_separators(text).into_iter().enumerate() {
@@ -279,7 +279,7 @@ fn lookalike_pair_partner(ch: char) -> Option<char> {
     }
 }
 
-/// Minimum edit-distance character alignment matching `rate.py::char_pairs`.
+/// 基于动态规划最小编辑距离的字符级对齐，返回对齐的 `(参考字符, 预测字符)` 序列。
 pub fn char_pairs(ref_str: &str, hyp_str: &str) -> Vec<(char, char)> {
     let r: Vec<char> = ref_str.chars().collect();
     let h: Vec<char> = hyp_str.chars().collect();
@@ -529,7 +529,7 @@ pub fn score_lexnorm_by_slice(
     out
 }
 
-// ── Reference-aligned OCR rate (matching `rate.py` SequenceMatcher) ──
+// ── 参考文本对齐的整页 OCR 同形异码率计算 ──
 
 #[derive(Clone, Debug, Default)]
 pub struct OcrCounts {
@@ -589,7 +589,7 @@ enum OpTag {
     Insert,
 }
 
-/// Ratcliff/Obershelp longest-contiguous-matching-subsequence opcodes (matching Python `difflib.SequenceMatcher(autojunk=False)`).
+/// 基于最长连续公共子串递归切分的词序列对齐操作码（Ratcliff/Obershelp 算法）。
 fn sequence_opcodes(a: &[String], b: &[String]) -> Vec<(OpTag, usize, usize, usize, usize)> {
     let mut b2j: HashMap<&str, Vec<usize>> = HashMap::new();
     for (j, item) in b.iter().enumerate() {
