@@ -1,11 +1,7 @@
+/target/
+**/*.rs.bk
 __pycache__/
 *.py[cod]
-.pytest_cache/
-
-build/
-dist/
-*.egg-info/
-
 *.jsonl
 /*.json
 .DS_Store

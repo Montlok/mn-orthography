@@ -1,0 +1,22 @@
+[package]
+name = "mn-orthography"
+version = "0.2.0"
+edition = "2021"
+description = "Traditional Mongolian (Hudum) orthography restoration, dictionary checking, input prediction, and look-alike evaluation"
+license = "Apache-2.0"
+repository = "https://github.com/Montlok/mn-orthography"
+keywords = ["mongolian", "orthography", "hudum", "lightgbm", "nlp"]
+categories = ["text-processing", "internationalization", "command-line-utilities"]
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+flate2 = "1.1"
+mongol-norm = "0.5.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+unicode-normalization = "0.1"
+
+[[bin]]
+name = "mn-orthography"
+path = "src/main.rs"

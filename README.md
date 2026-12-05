@@ -1,104 +1,179 @@
 # mn-orthography
 
-传统蒙古文同形异码元音（`o/u`、`ö/ü`）等价类建表、文本正字法正则化与同形异码率度量工具。仅依赖 Python 标准库，支持 Python 3.10 及以上版本。
+纯 Rust 实现的传统蒙古文（回鹘式蒙古文 / Hudum）正字法规范化、词典与构词核验、输入法词干/格词缀预测及同形异码评测工具库与命令行程序。
 
-## 背景
+核心引擎融合四层确定性与统计机制，单文件内置紧凑压缩模型（`2.5 MB`，`#![forbid(unsafe_code)]`）：
 
-传统蒙古文中，`ᠣ`（`U+1823`，`o`）与 `ᠤ`（`U+1824`，`u`）字形一致，`ᠥ`（`U+1825`，`ö`）与 `ᠦ`（`U+1826`，`ü`）字形一致。同一词形在不同文本来源中可能以不同码位组合记录，呈现出视觉相同而底层码位不同的同形异码现象。
+1. **UTN #57 / GB/T 25914-2023 视觉字形等价判定**：基于纯 Rust 零依赖字形引擎 [`mongol-norm`](https://github.com/Satsrag/mongol-norm) 计算书写单元序列，保证同形异码规范化前后整词渲染字形与自由变体选择符（`FVS1..FVS4`）槽位严格一致。
+2. **传统蒙古文音系与形态学规律（Poppe §§32–34, §§224, §§281–309）**：
+   - 格附加成分（属格 `ᠶᠢᠨ/ᠤ/ᠤᠨ`、宾格 `ᠶᠢ/ᠢ`、与位格 `ᠳᠤ/ᠲᠤ/ᠳᠤᠷ/ᠲᠤᠷ`、造格 `ᠪᠠᠷ/ᠢᠶᠠᠷ`、反身领属 `ᠪᠠᠨ/ᠢᠶᠠᠨ`、从格 `ᠠᠴᠠ/ᠡᠴᠡ`、共同格 `ᠲᠠᠢ/ᠲᠡᠢ` 等）按前接词干末音类别（元音、鼻音 `n`、响音 `ng/l/m`、塞擦/塞音 `b/g/d/r/s/t`）与词干末元音阴阳属性链式选择变体；
+   - 分写词尾元音（`MVS + ᠠ/ᠡ`）及元音间半元音 `ᠶ` / 双元音尾 `ᠢ` 位置规则（兼顾词末辅音后 `ᠢ` 与内部 `FVS` 保持）；
+   - 首音节 `ᠠ/ᠤ`、`ᠡ/ᠦ` 及中性元音 `ᠢ` 后的非首音节圆唇元音和谐律、复合长元音/双元音槽位律，以及古籍/文献前舌喉音字母（`U+1888 ᢈ`、`U+1889 ᢉ`）阴阳锁定律。
+3. **视觉等价类词表与形态词根剥离**：17.8 万词条的前缀压缩词表、西里尔词头交叉核实的传统蒙古文词干与动词词根（`-ᠬᠤ/-ᠬᠦ`），支持派生/屈折后缀剥离后的词根回查与重新和谐。
+4. **原生 Rust LightGBM 梯度提升树推理**：
+   - `lgbm_oov`（28 维音位配列与构词特征树集成）：校验西里尔词源候选首音节 `o/u`、`ö/ü` 的音位后验概率并对未知长词进行高置信推断；
+   - `lgbm_ctx`（14 维双侧词干互信息、前接词缀转移与句末标点特征树集成）：消解视觉同形词（如系词 `ᠪᠤᠢ` 等）在上下文中的规范拼法。
 
-可通过 `mn_orthography.translit.tr` 将传统蒙古文码位转写为拉丁字母以直观区分：
+---
 
-```python
->>> from mn_orthography.translit import tr
->>> tr("\u182c\u1823\u1828\u1822"), tr("\u182c\u1824\u1828\u1822")
-('qoni', 'quni')
+## 安装与构建
+
+需要 Rust `1.82+`：
+
+```bash
+cargo build --release
 ```
 
-## 等价类与标准写法表
+编译产物位于 `target/release/mn-orthography`，内置默认模型，无需额外字体或外部词表文件即可直接运行。
 
-1. **书写单元切分**：文本按空白字符、`MVS`（`U+180E`）、`NNBSP`（`U+202F`）与 `NBSP`（`U+00A0`）切分为独立单元（词干与各附加成分分别作为独立单元），并剥离单元两端 `U+1820–U+18AA` 范围外的标点与符号。
-2. **同形折叠归并**：对含 `o`、`u`、`ö`、`ü` 的单元，将 `u → o`、`ü → ö` 映射后归入同一等价类。
-3. **主导写法判定**：当某一等价类在建表语料中的总频次达到 `min_count`（默认 `20`），且最高频写法的占比达到 `share`（默认 `0.95`）时，该等价类记为可判定类，其最高频写法作为该类的标准写法写入表文件。其余单元在正则化时保持原样。
-
-表文件 JSON 结构：
-
-```json
-{
-  "min_count": 20,
-  "share": 0.95,
-  "standard": {
-    "<折叠键>": "<标准写法>"
-  }
-}
-```
-
-## 同形异码率度量
-
-指标定义为每 100 个蒙古文字母（`U+1820–U+18AA`）中发生 `o↔u` 或 `ö↔ü` 偏移的字母数，分别输出两组分项与总计：
-
-- **基于标准写法表度量（`std_rate`）**：在可判定等价类的单元内，逐位比对文本写法与标准写法，记录不一致的 `o/u`、`ö/ü` 次数及方向分布；分母为待测文本的全部蒙古文字母总数。
-- **基于参考文本对齐度量（`rate ocr`）**：文本经 `NFC` 归一化并清理 `FVS1..FVS4`、`ZWJ`、`ZWNJ`（`MVS`、`NNBSP`、`NBSP` 归并为空格）后，先使用 `difflib` 对齐词序列，再在替换段（长度 ≤ 400 字符）内按最小编辑距离对齐字符，统计参考字母对齐到同组另一元音字母的次数及方向分布；分母为参考文本的蒙古文字母总数。
+---
 
 ## 命令行用法
 
-输入文件格式均为 UTF-8 JSONL（每行一个 JSON 对象）。可在仓库根目录直接运行，或先执行 `pip install .`。
+### 1. 正字法规范化（`correct`）
 
-### 1. 构建标准写法表
-
-统计输入 JSONL 中 `text` 字段的单元分布并导出标准写法表：
+默认保持整词视觉字形不变（适用于 OCR 文本后处理、语料库码位统一）；添加 `--grammar` 时同时规范可见的格附加成分变体（如 `ᠭᠠᠵᠠᠷ ᠳᠤ -> ᠭᠠᠵᠠᠷ ᠲᠤ`、`ᠦᠨᠳᠦᠰᠦᠨ ᠤᠨ -> ᠦᠨᠳᠦᠰᠦᠨ ᠦ`，适用于文本校对与输入法辅助）。
 
 ```bash
-python -m mn_orthography.classes --text corpus/*.jsonl --out standard.json --min-count 20 --share 0.95
+# 单句规范化（默认 hybrid 模式）
+mn-orthography correct --text "ᠮᠣᠩᠭᠤᠯ ᠦᠨ ᠪᠢᠴᠢᠪᠥᠷᠢ ᠳᠣᠷᠠᠳ"
+
+# 输出详细修改位置、类别与判定依据 JSON
+mn-orthography correct --text "ᠦᠯᠡᠳᠡᠭᠰᠡᠨ ᠪᠣᠢ᠃" --detailed
+
+# 启用完整语法格变体校对
+mn-orthography correct --text "ᠭᠠᠵᠠᠷ ᠳᠤ ᠦᠨᠳᠦᠰᠦᠨ ᠤᠨ" --grammar
+
+# 批量处理 JSONL 文件中的指定字段
+mn-orthography correct --input raw.jsonl --field text --out clean.jsonl
 ```
 
-标准输出打印汇总 JSON：`classes`（等价类总数）、`classes_with_several_spellings`（存在多种写法的等价类数）、`decidable_classes`（可判定等价类数）、`word_tokens`（含目标元音的单元总频次）、`word_tokens_in_decidable_classes`（可判定类覆盖的单元频次占比）。
+可通过 `--mode` 选择推理架构：`hybrid`（默认，规律 + 词表 + LightGBM）、`laws`（规律 + 词表）、`lgbm`（音系边界律 + 纯 LightGBM）。
 
-### 2. 文本正字法正则化
+### 2. 词典与正字法核验（`check`）
 
-按标准写法表对 JSONL 文件中的 `text` 字段执行正则化：
+逐词输出词干/词缀切分、阴阳和谐类、词表频次、词典收录状态、视觉同形词簇及规范建议：
 
 ```bash
-python -m mn_orthography.standardize --standard standard.json --src corpus/a.jsonl corpus/b.jsonl --out-dir standardized
+mn-orthography check --text "ᠮᠣᠩᠭᠣᠯ ᠤᠨ ᠪᠢᠴᠢᠪᠥᠷᠢ"
+mn-orthography check --text "ᠮᠣᠩᠭᠣᠯ ᠤᠨ ᠪᠢᠴᠢᠪᠥᠷᠢ" --issues-only
 ```
 
-可判定等价类的单元替换为标准写法，分隔符、标点及 JSON 对象中的其余字段原样保留。结果按原文件名原子写入 `--out-dir`（经 `.part` 临时文件重命名），同时生成 `SHA256SUMS` 校验文件与包含各文件 `docs`、`words_changed`、`letters_changed` 统计的 `report.json`。
+### 3. 输入预测与形态补全（`predict`）
 
-### 3. 基于标准写法表统计同形异码率
-
-`--text` 参数格式为 `名称=路径:字段名`：
+支持同形容错前缀补全（如输入 `ᠮᠤᠩᠭ` 自动召回 `ᠮᠣᠩᠭᠣᠯ` 系列词条）、基于词干音系属性的 `MVS/NNBSP` 附加成分预测，以及基于前文语境的下词预测：
 
 ```bash
-python -m mn_orthography.std_rate --standard standard.json --text eval=eval.jsonl:text pred=pred.jsonl:hypothesis
+# 词干前缀补全（自动兼容 o/u、ö/ü 同形输入）
+mn-orthography predict --prefix "ᠮᠤᠩᠭ" --top-k 5
+
+# 词干后的格词缀和谐预测
+mn-orthography predict --prefix "ᠦᠨᠳᠦᠰᠦᠨ " --top-k 5
+
+# 结合前文语境预测下一词与附加成分
+mn-orthography predict --context "ᠮᠣᠩᠭᠣᠯ" --top-k 8
 ```
 
-每项输出一行 JSON，包含 `texts`、`letters`、`rate_per_100_letters`、`ou_per_100_letters`、`oeue_per_100_letters`、`misused`、`decided_share` 与 `direction`（键格式为 `标准字母>文本字母`）。
+### 4. 拉丁转写查看（`translit`）
 
-### 4. 基于参考文本对齐统计同形异码率
-
-参考文件每行包含 `{"id", "text"}`，待测文件每行包含 `{"id", "hypothesis"}`，按非空参考页的 `id` 配对：
+将 `U+1820–U+1842` 映射为一一对应的拉丁符号（`o/u/ö/ü`、`t/d`、`q/g`、`i/y` 清晰区分，`MVS` 为 `-`，`NNBSP` 为 `_`，`FVS1..4` 为 `¹²³⁴`）：
 
 ```bash
-python -m mn_orthography.rate ocr --pages refs.jsonl --pred model=pred.jsonl
+mn-orthography translit --text "ᠮᠣᠩᠭᠣᠯ ᠤᠨ ᠦᠶ᠎ᠡ"
 ```
 
-每项输出一行 JSON，包含 `pages`、`letters`、`ou_*` 与 `oeue_*` 分项（`per_100_letters`、`per_occurrence`、`misused`、`occurrences`）、合计 `rate_per_100_letters` 以及 `direction`（键格式为 `参考字母>输出字母`）。
+### 5. 等价类建表、表正则化与同形异码率统计
 
-### 5. 拉丁转写辅助查看
-
-将蒙古文码位输出管道化转写为拉丁字母以便终端排查：
+保持与 JSONL 语料流水线完全兼容的子命令：
 
 ```bash
-python -m mn_orthography.std_rate --standard standard.json --text pred=pred.jsonl:hypothesis \
-  | python -c "import sys; from mn_orthography.translit import tr; print(tr(sys.stdin.read()), end='')"
+# 从语料统计构建 o/u、ö/ü 标准写法表
+mn-orthography classes --text corpus/*.jsonl --out standard.json --min-count 20 --share 0.95
+
+# 按标准写法表批量改写 JSONL 并输出 SHA256SUMS 与 report.json
+mn-orthography standardize --standard standard.json --src a.jsonl b.jsonl --out-dir standardized
+
+# 无参考文本同形异码率（每百蒙古文字母）
+mn-orthography std-rate --standard standard.json --text eval=eval.jsonl:text
+
+# 参考文本对齐的整页 OCR 同形异码率
+mn-orthography ocr-rate --pages refs.jsonl --pred ocr=pred.jsonl
+
+# MultiLexNorm 格式逐词评测
+mn-orthography lexnorm predict --gold test.jsonl --method hybrid --out pred.hybrid.jsonl
+mn-orthography lexnorm score --gold test.jsonl --pred hybrid=pred.hybrid.jsonl
+```
+
+---
+
+## Rust 库接口
+
+```rust
+use mn_orthography::{Engine, CheckStatus};
+
+let engine = Engine::embedded().unwrap();
+
+// 1. 视觉等价正字法恢复
+assert_eq!(engine.correct_text("ᠪᠢᠴᠢᠪᠥᠷᠢ ᠳᠣᠷᠠᠳ"), "ᠪᠢᠴᠢᠪᠦᠷᠢ ᠳᠤᠷᠠᠳ");
+
+// 2. 完整语法格变体校对
+assert_eq!(engine.correct_grammar("ᠭᠠᠵᠠᠷ\u{202f}ᠳᠤ"), "ᠭᠠᠵᠠᠷ\u{202f}ᠲᠤ");
+
+// 3. 词典与形态核验
+let checks = engine.check_text("ᠮᠣᠩᠭᠣᠯ\u{202f}ᠤᠨ ᠪᠢᠴᠢᠪᠥᠷᠢ");
+assert_eq!(checks[0].status, CheckStatus::ValidStemAndSuffix);
+assert_eq!(checks[1].status, CheckStatus::OrthographicMismatch);
+
+// 4. 输入补全与下词预测
+let candidates = engine.predict("ᠮᠤᠩᠭ", None, 5);
+assert!(candidates.iter().any(|c| c.candidate.starts_with("ᠮᠣᠩᠭᠣᠯ")));
+```
+
+---
+
+## 基准评测
+
+在传统蒙古文同字异码基准集（`dev` 595 句，`test` 1,378 句 / 23,101 计分单元）上的无偏合成测试集（`synthetic`，规范写法取自未注入错误的原句）及全集表现，单核 CPU 推理耗时约 `0.31s`（约 `4,475 句/秒`）：
+
+| 划分 | 系统 | Synthetic ERR | Synthetic F0.5 | Synthetic 同字异码率 (/100字母) | OCR F0.5 | 全集 Recall |
+|---|---|---:|---:|---:|---:|---:|
+| `dev` | 原样不改 | 0.0000 | 0.0000 | 1.1550 | 0.0000 | 0.0000 |
+| `dev` | 多数票表 | 0.4845 | 0.8246 | 0.0693 | 0.5932 | 0.4549 |
+| `dev` | 旧版语法矫正器 | 0.8763 | 0.9508 | 0.0578 | 0.9195 | 0.8784 |
+| `dev` | 纯 LightGBM (`lgbm`) | 0.6495 | 0.7921 | 0.6240 | 0.3597 | 0.7647 |
+| `dev` | 规律 + 词表 (`laws`) | 0.9639 | 0.9853 | 0.0116 | 0.9459 | 0.9569 |
+| `dev` | **混合引擎 (`hybrid`)** | **0.9639** | **0.9853** | **0.0116** | **0.9459** | **0.9569** |
+| `test` | 原样不改 | 0.0000 | 0.0000 | 1.2310 | 0.0000 | 0.0000 |
+| `test` | 多数票表 | 0.4703 | 0.8162 | 0.1004 | 0.4762 | 0.4587 |
+| `test` | 旧版语法矫正器 | 0.8835 | 0.9600 | 0.1110 | 0.8333 | 0.9033 |
+| `test` | 纯 LightGBM (`lgbm`) | 0.6484 | 0.7974 | 0.5443 | 0.2619 | 0.7329 |
+| `test` | 规律 + 词表 (`laws`) | **0.9275** | **0.9783** | **0.0581** | 0.7447 | 0.9069 |
+| `test` | **混合引擎 (`hybrid`)** | 0.9253 | 0.9734 | 0.0687 | **0.7843** | **0.9121** |
+
+- 在 `dev` 全集上，`hybrid` 取得 `ALL ERR = 0.9333`、`ALL F0.5 = 0.9690`（优于旧版矫正器的 `0.8784` / `0.9564`）。
+- 在盲测 `test` 的无偏合成集上，`laws` 与 `hybrid` 分别达到 `F0.5 = 0.9783` 与 `0.9734`（残余错误率较旧版矫正器降低 `36%`–`38%`，同字异码率较原始文本降低约 `18–21` 倍）；在 `OCR` 噪声集上，融合 LightGBM 的 `hybrid` 比纯规律词表提升 `+3.96` 个 F0.5 百分点并取得最高全集召回率（`0.9121`）。
+
+---
+
+## 离线重训与模型导出
+
+需要重新从语料与词典训练 LightGBM 树模型并生成 `data/orthography.bin.gz` 时，可使用 `scripts/train_models.py`（依赖 `lightgbm`、`mongol-norm`、`numpy`）：
+
+```bash
+python scripts/train_models.py \
+  --corpus formal_and_web.jsonl \
+  --dict-review dict_review.json \
+  --cyrillic-tsv cyrillic_hudum.tsv \
+  --out data/orthography.bin.gz
 ```
 
 ## 测试
 
 ```bash
-pip install -e ".[test]"
-python -m pytest -q
+cargo test --release
 ```
 
-## 许可证
+## 致谢与许可证
 
-Apache-2.0，见 [LICENSE](LICENSE)。
+- 本项目采用 [Apache-2.0](LICENSE) 许可证开源。
+- 传统蒙古文 UTN #57 / GB/T 25914-2023 字形等价计算通过 Cargo 依赖 [`mongol-norm`](https://github.com/Satsrag/mongol-norm)（MIT License）完成。
