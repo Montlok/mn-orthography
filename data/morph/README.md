@@ -9,6 +9,9 @@
 | `harmony_class.tsv` | 词干级和谐类：只含 ᠢ 的中性词干的实际类别，以及与表面元音相反的稳定例外（ᠳᠡᠰ 取阳性、ᠳᠠᠯᠠᠢ/ᠳᠠᠶᠢᠨ 取阴性、汉语与外来借词取阳性） |
 | `misspelled_stems.tsv` | 表面类与词缀类相反、且字形混淆变体（ᠠ/ᠡ、ᠤ/ᠦ、ᠬ/ᠭ、词尾 ᠨ→ᠠ）在词表中更常见的词干——带语料证据的纠错对 |
 | `realset_candidates.tsv` | 真实误拼测试集的机器初筛（四分片）：`source` 为 `lookalike→…` 的是同字异码/ᠶᠢ 写法（可作编码测试集），`rejected` / `inconsistent` 的是待人工定稿的疑似误拼；在 `verdict` 列填 ok / fix:<正确形> / skip |
+| `normalization.tsv` | 字形骨架聚类 + 范式证据选正字的产出：`kind=lookalike` 为异码/异写归一，`kind=misspelling` 为自动金标纠错对（含置信度、词次、分片数、相容/不相容分写证据、管线状态） |
+| `compounds.tsv` | 正字能拆成两个名词性词干的复合词 |
+| `segmentation_conflicts.tsv` | 同簇正字最优切分词干不一致的簇，用于审查切分错误与残留异码正字 |
 | `stems.tsv.gz` | 归纳得到的运行时词干词典（词干、类别 V/N/A、范式规模、连接元音使用率），由 `morph-induce --lexicon-out` 生成，随库嵌入 |
 
 列说明：`masculine`/`feminine` 为阳性、阴性基本形；`allomorphs` 列出其他变体及条件；`connect` 表示辅音结尾词干前是否插入连接元音；`attaches_to` 为可接的词干类别；`followed_by` 为可后接的词缀类别（接续表）；`stem_n_drop` 表示词干末 ᠨ 在该词缀前脱落；`harmony_after` 为 `front` 时其后词缀一律取阴性；`notes` 以 common / literary / rare / archaic 开头给出使用频度；`connect_after` 限定只有词干末字母在集合内时才出现连接元音；`gloss` 与 `allomorphs` 里的 "after …" 条件会被解析为前字母约束。
@@ -24,6 +27,7 @@ mn-orthography morph-induce --counts /tmp/morph/types.tsv --out /tmp/morph/em
 mn-orthography morph ᠪᠣᠯᠤᠭᠰᠠᠨ
 python3 scripts/morph_factors.py --discover /tmp/morph/A --validate /tmp/morph/B --rules data/morph/suffixes.tsv --out /tmp/morph/factors
 python3 scripts/morph_realset.py --splits /tmp/morph/A /tmp/morph/B /tmp/morph/C /tmp/morph/D --out data/morph/realset_candidates.tsv
+python3 scripts/morph_clusters.py --splits /tmp/morph/A /tmp/morph/B /tmp/morph/C /tmp/morph/D --out data/morph
 python3 scripts/morph_harmony_class.py --discover /tmp/morph/A --validate /tmp/morph/B --types /tmp/morph/AB_types.tsv --out data/morph
 ```
 
