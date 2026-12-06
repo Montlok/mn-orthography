@@ -244,4 +244,4 @@ ptcp_gadui	participle	final	ᠭᠠᠳᠤᠢ	ᠭᠡᠳᠦᠢ		yes	verb_stem	case,
 ptcp_gsad	participle	final	ᠭᠰᠠᠳ	ᠭᠰᠡᠳ		yes	verb_stem	case,reflexive_possessive,personal_possessive	-γsad/-gsed	plural of -γsan (n replaced by d)	common	explicit	no	inherit	
 prt_sig	particle	detached	ᠰᠢᠭ	ᠰᠢᠭ		no	any_nominal	case	sig	like, similar to (postposition)	common	explicit	no	inherit	
 prt_siu	particle	detached	ᠰᠢᠤ	ᠰᠢᠦ		no	any_nominal	none	siu	assertive (you know)	common	explicit	no	inherit	
-dnv_ca	deriv_verb_from_noun	medial_or_final	ᠴᠠ	ᠴᠡ		no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-ča-/-če-	verbalizer (relate to)	corpus support 149 stems, needs review	corpus	no	inherit	
+dnv_ca	deriv_verb_from_noun	medial_or_final	ᠴᠠ	ᠴᠡ		no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-ča-/-če-	verbalizer (relate to)	productive in modern usage	corpus	no	inherit	
