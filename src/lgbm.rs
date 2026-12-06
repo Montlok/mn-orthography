@@ -1,4 +1,4 @@
-//! LightGBM 梯度提升决策树（GBDT）二分类推理器。
+//! LightGBM 决策树二分类推理器。
 
 use std::io::{self, ErrorKind};
 

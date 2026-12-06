@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""从语料归纳传统蒙古文词缀清单与接续关系。
-
-思路：人工总结的词缀只作种子；真正的清单、接续转移和计数都从语料学出来。
-输出"种子外但高频"的候选词缀，供人工复核后收进规则或留给模型。
+"""从语料统计传统蒙古文词形频次、分写词缀共现、候选词缀与接续关系。
 
 用法:
   python3 scripts/morph_induce.py --corpus corpus.jsonl --out /tmp/morph --max-docs 50000
@@ -24,7 +21,7 @@ MVS = "\u180e"
 FVS = {"\u180b", "\u180c", "\u180d", "\u180f"}
 ZW = {"\u200c", "\u200d"}
 
-# 种子：论文位置分类 + 我们已有的 32 条（阳性形式，阴性靠折叠合并）
+# 种子词缀表（阳性折叠形式）
 SEED_SUFFIXES = {
     # 动词词尾形式
     "ᠬᠤ", "ᠭᠰᠠᠨ", "ᠪᠠ", "ᠯᠠ", "ᠨᠠ", "ᠵᠠᠢ", "ᠴᠠᠢ", "ᠳᠠᠭ", "ᠮᠤᠢ", "ᠬᠤᠢ",
@@ -51,7 +48,7 @@ T_LETTERS = set("ᠪᠬᠭᠰᠲᠳᠷᠺ")
 
 
 def suffix_consistent(head: str, sfx: str) -> bool:
-    """分写词缀的变体是否与词尾字母、阴阳类相容（已在双语料上验证的选择规则）。"""
+    """校验分写词缀变体与前接词末字母及元音和谐类别的一致性。"""
     last = head[-1]
     if sfx in ("ᠶᠢᠨ", "ᠶᠢ", "ᠪᠠᠷ", "ᠪᠡᠷ", "ᠪᠠᠨ", "ᠪᠡᠨ"):
         if last not in VOWEL_FINAL:
@@ -107,9 +104,7 @@ def is_letter_word(w: str) -> bool:
 
 
 def load_detached_forms(path: str) -> tuple[set[str], set[str]]:
-    """从显性词缀表读取全部分写词缀形式（含异体）及其中的小品词形式。
-
-    小品词（ᠤᠤ/ᠴᠤ/ᠳᠠ…）可跟在任何词后，不作为"该词是名词性"的范式证据。"""
+    """从词缀表读取分写词缀形式集合与小品词形式集合。"""
     import csv
     forms: set[str] = set()
     particles: set[str] = set()
@@ -154,7 +149,7 @@ def main() -> None:
     ap.add_argument("--rules", default=os.path.join(os.path.dirname(__file__), "..", "data", "morph", "suffixes.tsv"))
     args = ap.parse_args()
     detached_forms, particle_forms = load_detached_forms(args.rules)
-    # 三字母以上的小品词（ᠦᠭᠡᠢ、ᠪᠤᠰᠤ、ᠰᠢᠭ…）独立成词，不按分写词缀归并到前一个词
+    # 仅保留两字母以内的短小品词参与前接归并。
     detached_forms -= {f for f in particle_forms if len(f) >= 3}
     os.makedirs(args.out, exist_ok=True)
 
@@ -241,7 +236,6 @@ def main() -> None:
         if n < 20:
             continue
         if any(sfx.endswith(d) and (len(sfx) == len(d) or sfx[:-len(d)] in det_fold or sfx[-len(d)-1] == "ᠨ") for d in det_fold):
-            # 连写的分写词缀（含隐 n + 格），不计入词内词缀
             continue
         # 该词缀作为更长词缀尾部出现的比例
         longer = sum(len(sfx_stems[o]) for o in sfx_stems if o != sfx and o.endswith(sfx) and len(o) == len(sfx) + 1)
@@ -358,7 +352,6 @@ def main() -> None:
         f.write("prev_letter\tsuffix\ttokens\n")
         for (l, s), c in detached_after.most_common():
             f.write(f"{l}\t{s}\t{c}\n")
-    # 词身与分写词缀变体不相容的组合：词身或词缀至少有一方拼错，是拼写检查的直接信号
     with open(os.path.join(args.out, "inconsistent.tsv"), "w", encoding="utf-8") as f:
         f.write("head\tsuffix\ttokens\n")
         for (h, sfx), c in inconsistent.most_common():

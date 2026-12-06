@@ -448,7 +448,7 @@ def main():
         dtr, num_boost_round=350, valid_sets=[dva], callbacks=[lgb.early_stopping(30, verbose=False)],
     )
 
-    # Build visual classes & homograph groups
+    # 聚合书写单元视觉等价类与同形词组
     classes: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
     for stem, cnt in formal_stems.items():
         if cnt >= 3:
@@ -546,7 +546,7 @@ def main():
         dtr2, num_boost_round=220, valid_sets=[dva2], callbacks=[lgb.early_stopping(25, verbose=False)],
     )
 
-    # Suffix pairs
+    # 整理阴阳配对附加成分表
     suf_pairs_set = set()
     for back, uses in suffix_harmony.items():
         front = back.translate(TO_FRONT)
@@ -565,7 +565,7 @@ def main():
             suf_pairs_set.add((bs, fs))
     suf_pairs = sorted(suf_pairs_set)
 
-    # Pack MNOR v1 binary
+    # 打包 MNOR v1 二进制文件
     all_words = {"<s>", "</s>"}
     for w, c in formal_stems.items():
         if c >= 1 and len(w.encode("utf-8")) <= 240:

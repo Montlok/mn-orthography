@@ -1,4 +1,4 @@
-//! 基于 UTN #57 / GB/T 25914-2023（`mongol-norm`）的书写单元字形等价判定与原位槽位投影。
+//! UTN #57 / GB/T 25914-2023 书写单元字形等价判定与原位投影。
 
 use crate::norm::{Locale, Shaper, WrittenUnit};
 
@@ -63,7 +63,7 @@ pub fn fold_ou(text: &str) -> String {
         .collect()
 }
 
-/// 检测词干在一般音节环境中是否包含文献前舌喉音字母（`ᢈ` `U+1888` / `ᢉ` `U+1889`），据此判定本土词干的阴性元音和谐锁定状态。
+/// 检测本土词干在常规音节中是否含有前舌喉音 `ᢈ`/`ᢉ`，以判定阴性和谐锁定。
 pub fn has_non_palatal_front_velar(raw_stem: &str) -> bool {
     if !raw_stem.contains('ᢈ') && !raw_stem.contains('ᢉ') {
         return false;
@@ -86,7 +86,7 @@ pub fn has_non_palatal_front_velar(raw_stem: &str) -> bool {
     false
 }
 
-/// 生成用于词表检索的名义字母序列（折叠自由变体选择符并将 `ᢈ -> ᠬ`、`ᢉ -> ᠭ`），同时返回各名义字母在原串中的字符下标。
+/// 生成词表检索用的名义字母序列（跳过变体选择符并将 `ᢈ -> ᠬ`、`ᢉ -> ᠭ`）及原串字符下标。
 pub fn lookup_form(word: &str) -> (String, Vec<usize>) {
     let mut plain = String::with_capacity(word.len());
     let mut indices = Vec::with_capacity(word.chars().count());
@@ -105,7 +105,7 @@ pub fn lookup_form(word: &str) -> (String, Vec<usize>) {
     (plain, indices)
 }
 
-/// 将名义字母序列上的替换逐位投影回原词对应字符下标，完整保留原有的自由变体选择符槽位与前舌喉音 `ᢈ`/`ᢉ` 编码。
+/// 将名义字母替换按位投影回原词，保留原有的变体选择符槽位与 `ᢈ`/`ᢉ` 编码。
 pub fn project_to_raw(raw: &str, target_plain: &str) -> Option<String> {
     let (plain, idx) = lookup_form(raw);
     let plain_chars: Vec<char> = plain.chars().collect();

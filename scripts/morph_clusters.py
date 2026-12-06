@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
-"""按字形骨架聚类，用范式证据选正字。
-
-一个机制同时产出：异码/异写归一表、自动误拼金标、复合词标记、切分一致性检查。
-判据全部是形式层：分写词缀变体与词尾字母/和谐类是否相容、形态分析是否通过、跨语料一致性。
-同簇内各自有独立范式证据的写法都是正字（如 ᠬᠠᠷ᠎ᠠ 与 ᠬᠠᠷᠠ-），不互相归一。
+"""按字形骨架聚类并依据分写范式与形态分析选定标准写法。
 
 用法:
-  python3 scripts/morph_clusters.py --splits /tmp/morph/A /tmp/morph/B /tmp/morph/C /tmp/morph/D --out data/morph
+  python3 scripts/morph_clusters.py --splits /tmp/morph/A /tmp/morph/B --out data/morph
 """
 from __future__ import annotations
 
@@ -79,7 +75,7 @@ def main() -> None:
                 else:
                     inconsistent[h] += int(c)
 
-    # 分写词缀形式自身成 token 的不参与聚类
+    # 仅对实词词形聚类。
     import csv
     detached_forms: set[str] = set()
     suffix_forms: set[str] = set()
@@ -132,16 +128,12 @@ def main() -> None:
         multi[key] = new
 
     def evidence(w: str) -> tuple[float, bool]:
-        """返回 (范式证据强度, 是否形式上成立)。
-
-        成立 = 管线接受（词表 ∪ 形态）且分写词缀相容占多数；强度 = 相容词缀种类数 + 分片数 + 接受加分。
-        空格分写语料里相邻独立词会被误计为不相容词缀，因此比例门槛放在 50%，高频相容证据可直接通过。"""
+        """计算词形的范式证据强度及形式合法标记。"""
         cons, inc = consistent[w], inconsistent[w]
         st = status.get(w, ("", ""))[0]
         accepted = st.startswith("valid")
         ratio_ok = cons >= 3 and (cons >= 0.5 * (cons + inc) or cons >= 50)
         strength = (len(cells[w]) if ratio_ok else 0) + len(shards[w]) + (2 if accepted else 0)
-        # 动词形式等不接分写词缀的词：分写证据总量相对词次很小时，不以它否决
         few = cons + inc < 0.05 * freq[w] + 3
         return strength, accepted and (ratio_ok or few)
 
@@ -152,12 +144,10 @@ def main() -> None:
         members.sort(key=lambda w: -freq[w])
         ev = {w: evidence(w) for w in members}
         canon = [w for w in members if ev[w][1] and ev[w][0] >= 3]
-        # 支配规则：比簇首低频 50 倍以上、且与之只差廉价字形编辑的成员，即使词表见过也视为异写
         if canon:
             top = max(canon, key=lambda x: freq[x])
             canon = [w for w in canon if w == top or freq[w] * 50 >= freq[top] or edit_cost(w, top) > 1.5]
         if not canon:
-            # 没有达到证据门槛的：取被管线接受且最高频的，置信低
             acc = [w for w in members if status.get(w, ("",))[0].startswith("valid")]
             canon = acc[:1]
         conf = "high" if canon and all(ev[w][0] >= 3 for w in canon) else ("low" if canon else "none")
@@ -170,12 +160,10 @@ def main() -> None:
                 continue
             tgt = min(canon, key=lambda c: (edit_cost(w, c), -freq[c]))
             cost = edit_cost(w, tgt)
-            # 比正字高频 5 倍以上、且管线并未拒绝的写法不反向归一（正字选择证据不足时宁可不动）
             if freq[w] > 5 * freq[tgt] and status.get(w, ("",))[0].startswith("valid"):
                 n_unresolved += 1
                 continue
             kind = "lookalike" if skeleton(w) == skeleton(tgt) and cost <= 0.7 and len(w) == len(tgt) else "misspelling"
-            # 自身也有独立证据的写法不归一（如隐 n 对、ᠬᠠᠷ᠎ᠠ/ᠬᠠᠷᠠ）
             if ev[w][1] and ev[w][0] >= 3:
                 kind = "variant"
             corr_rows.append((w, tgt, f"{cost:.1f}", kind, conf, freq[w], len(shards[w]), consistent[w], inconsistent[w], status.get(w, ("",))[0]))
@@ -186,7 +174,7 @@ def main() -> None:
         if len(stems) > 1:
             seg_rows.append((key, "|".join(canon), "|".join(status[w][1] for w in canon if w in status)))
 
-    # 复合词：正字能拆成两个词干词典里的名词性词干（各 ≥4 字母、范式 ≥3），第二段不是词缀形式
+    # 拆分由两个名词性词干组成的复合词。
     import gzip
     lex: dict[str, tuple[str, int]] = {}
     lex_path = os.path.join(os.path.dirname(__file__), "..", "data", "morph", "stems.tsv.gz")

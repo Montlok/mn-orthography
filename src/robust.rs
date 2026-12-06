@@ -1,18 +1,4 @@
-//! 文本修复流水线（`fix`）。
-//!
-//! 对传统蒙古文输入依次执行六步修复：
-//! 1. **编码**：识别蒙科立 PUA 字形编码并转换为蒙古文 Unicode；
-//! 2. **传输清理**：过滤蒙古文前后的 `ZWSP`、`BOM`、`WJ`、软连字符、方向标记与变体选择符；
-//! 3. **分隔规范**：按 GB/T 25914-2023 将附加成分前的空格、`MVS`、`ZWJ`、塔特维尔统一为
-//!    `NNBSP`，词尾分写元音 `ᠠ/ᠡ` 前统一为 `MVS`；
-//! 4. **控制精简**：经 UTN #57 字形引擎比对书写单元序列，删减多余的 `ZWJ`/`ZWNJ`/`MVS`
-//!    （保留输入自带的 `FVS`；若经编码转换产生多余 `FVS`，同步精简）；
-//! 5. **同形恢复**：调用正字法引擎恢复 `o/u`、`ö/ü`、`a/e`、`t/d`、`q/g`、`i/y` 标准码位；
-//! 6. **拼写纠错**：针对词表与构词分析之外的待确认词，在同形折叠空间生成编辑距离 1 的候选
-//!    （含粘连附加成分切分），结合字形代价、词频与双侧二元组由 LightGBM 重排；达到阈值的候选自动替换，
-//!    其余候选列入建议。
-//!
-//! 每一级均输出结构化修改记录，支持独立开关。
+//! 传统蒙古文六步文本修复（`fix`）：编码转换、传输控制符清理、分隔符统一、冗余控制符精简、同形码位恢复与拼写纠错。
 
 use std::collections::HashMap;
 
@@ -117,54 +103,37 @@ pub enum FixStage {
 /// 单条修改记录。
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FixEdit {
-    /// 所属阶段。
     pub stage: FixStage,
-    /// 修改前片段。
     pub before: String,
-    /// 修改后片段。
     pub after: String,
-    /// 修改类别说明。
     pub detail: String,
-    /// 置信度（0–1）。
     pub confidence: f64,
 }
 
 /// 拼写候选。
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SpellCandidate {
-    /// 候选词。
     pub word: String,
-    /// 候选词拉丁转写。
     pub latin: String,
-    /// 加权字形编辑代价。
     pub cost: f64,
-    /// 归一化后验概率。
     pub probability: f64,
 }
 
 /// 拼写建议。
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SpellSuggestion {
-    /// 原词。
     pub raw: String,
-    /// 原词拉丁转写。
     pub latin_raw: String,
-    /// 是否已自动替换。
     pub applied: bool,
-    /// 候选列表（按概率降序）。
     pub candidates: Vec<SpellCandidate>,
 }
 
 /// `fix` 输出报告。
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FixReport {
-    /// 修复后文本。
     pub text: String,
-    /// 检测到的输入编码（`unicode` / `menksoft` / `mixed`）。
     pub input_encoding: String,
-    /// 修改记录。
     pub edits: Vec<FixEdit>,
-    /// 拼写建议。
     pub suggestions: Vec<SpellSuggestion>,
 }
 
@@ -189,24 +158,20 @@ pub(crate) struct Neighbor {
     rel_pos: f64,
 }
 
-/// 错误模型邻域的总代价预算（允许两次廉价编辑或一次任意编辑）。
+/// 字形编辑邻域代价上限。
 const MORPH_EDIT_BUDGET: f64 = 2.0;
-/// 词表里没有、仅靠形态分析确认的候选所允许的最大代价。
+/// 纯形态确认候选的编辑代价上限。
 const MORPH_ONLY_BUDGET: f64 = 1.2;
 
 /// 拼写重排特征维数。
 pub const SPELL_FEATURES: usize = 20;
 
-/// 拼写假设（含原词）及其特征。
+/// 拼写假设及其特征向量。
 #[derive(Clone, Debug)]
 pub struct SpellHypothesis {
-    /// 假设词形。
     pub word: String,
-    /// 加权字形编辑代价。
     pub cost: f64,
-    /// 是否为“保留原词”假设。
     pub is_keep: bool,
-    /// 重排特征向量。
     pub features: [f64; SPELL_FEATURES],
 }
 
@@ -226,7 +191,7 @@ fn is_mongolian_block(ch: char) -> bool {
     ('\u{1800}'..='\u{18af}').contains(&ch) || ch == NNBSP
 }
 
-/// 恒为传输噪声的零宽或格式字符（仅在蒙古文上下文中清理）。
+/// 蒙古文语境下清理的零宽与格式控制符。
 #[inline]
 fn is_transport_noise(ch: char) -> bool {
     matches!(
@@ -776,8 +741,7 @@ impl Engine {
 
     // ── 阶段 6：拼写纠错 ──
 
-    /// 粘连形式重新切分：比较语料频次，将 `ᠳᠡᠭᠡᠷᠡ → ᠳᠡᠭᠡᠷ᠎ᠡ`、`ᠨᠡᠢᠲᠡᠶᠢᠨ → ᠨᠡᠢᠲᠡ ᠶᠢᠨ（NNBSP）` 等
-    /// 显著少见的粘连写法恢复为标准分写。含 FVS 的词保持原样。
+    /// 比较语料频次切分粘连写法（如 `ᠳᠡᠭᠡᠷᠡ → ᠳᠡᠭᠡᠷ᠎ᠡ`、`ᠨᠡᠢᠲᠡᠶᠢᠨ → ᠨᠡᠢᠲᠡ ᠶᠢᠨ`）；含 `FVS` 的词保持原样。
     fn resegment(&self, core: &str) -> Option<String> {
         if core.chars().any(is_variation_selector) {
             return None;
@@ -824,12 +788,10 @@ impl Engine {
                         left_form = alt;
                     }
                 }
-                // 歧义附加成分（单字母 `ᠤ/ᠦ/ᠢ`、`ᠳᠤ/ᠲᠤ`、`ᠲᠠᠢ` 等）须同时满足：粘连形式语料频次为 0 且构词分析判定为待确认、
-                // 词干高频，且该附加成分恰为词干按音变规则（Poppe §§281–309）应取的变体。
+                // 歧义附加成分要求粘连词频次为 0、词干高频且满足格变体音变条件。
                 let accept = if unambiguous {
                     fl >= 20 && (fg as u64) * 20 < fl as u64
                 } else {
-                    // 粘连形式是否"本身就是个词"按词表判定：高产派生词缀会让形态分析永远给出可能的读法
                     fg == 0
                         && fl >= 50
                         && !self.is_known_word_or_root_opt(&standard_iy(head), false)
@@ -933,7 +895,6 @@ impl Engine {
             }
         }
         if suffixes_ok {
-            // 归一表命中：语料范式证据确定的正字，作为最低代价候选
             if let Some(target) = self.norm_lookup(core) {
                 raw.push(Neighbor {
                     word: format!("{target}{suffix_tail}"),
@@ -943,18 +904,14 @@ impl Engine {
                     rel_pos: 0.5,
                 });
             }
-            // 折叠键完全相同的候选仅差同形码位，交由同形恢复阶段的语境模型裁决。
             for mut nb in self.spell_index().neighbors(&fold_key(&ns)) {
                 if nb.cost > 0.0 {
                     nb.word = format!("{}{suffix_tail}", nb.word);
                     raw.push(nb);
                 }
             }
-            // 错误模型 ∘ 形态接受：按字形混淆代价枚举邻域，词表或形态分析任一确认即为候选，
-            // 这样词表里没有的屈折形式（词干 + 合法词缀链）也能被生成。
-            // 只在折叠词表给不出任何候选时启用，避免与高置信的词表候选竞争。
+            // 词表近邻为空时，按字形编辑代价与形态分析补充屈折候选。
             let vocab_has_candidates = raw.iter().any(|nb| nb.cost > 0.0);
-            // 自适应深度：一步编辑已有候选时不再展开第二步
             let mut neighborhood = if vocab_has_candidates {
                 HashMap::new()
             } else {
@@ -1131,7 +1088,7 @@ impl Engine {
         if hyps.is_empty() {
             return Vec::new();
         }
-        // 归一表命中为确定性修正（语料范式证据已定正字），不交给重排模型
+        // 归一表命中时直接赋予正字高后验概率。
         let table_hit = self.norm_lookup(core);
         let probs: Vec<f64> = match (self.spell_ranker.as_ref(), table_hit) {
             (_, Some(target)) => {
@@ -1192,7 +1149,7 @@ impl Engine {
         if !self.is_confirmed_for_spelling(core) {
             return true;
         }
-        // 词表虽见过、但形态分析不通过且元音阴阳混杂的词形（语料里高频的错写），仍进入拼写阶段
+        // 元音阴阳混杂且需形态复核的词形同样进入拼写阶段。
         let ns = Self::stem_plain(core);
         !has_loan_letter(&ns) && Self::mixed_harmony(&ns) && !self.morph_accepts(&ns)
     }

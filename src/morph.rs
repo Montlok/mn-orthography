@@ -1,19 +1,11 @@
-//! 形态分析：显性词缀语法 + 语料推断的词干词典。
-//!
-//! 设计上把两类知识分开：
-//! - 显性规则（`data/morph/suffixes.tsv`）给出词缀、位置类、连接元音属性与接续表，
-//!   编译成一个从词尾向词首匹配的后缀自动机；
-//! - 词干集合与词干属性（动/名、和谐类、是否需要连接元音、隐 n）不手工维护，
-//!   由 [`Inducer`] 在词形频表上用期望最大化推断，范式复用度是主要信号。
-//!
-//! 同一个自动机既用于离线归纳，也用于运行时的 [`Grammar::analyze`]。
+//! 传统蒙古文形态分析：词缀语法后缀自动机、词干词典、写法归一表与字形编辑候选。
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 
 use crate::rules::{definite_class, VowelClass};
 
-/// 内置的显性词缀表。
+/// 内置词缀表。
 pub const SUFFIX_TABLE: &str = include_str!("../data/morph/suffixes.tsv");
 
 const MAX_CHAIN: usize = 4;
@@ -106,7 +98,7 @@ impl Category {
         1 << (self as u32)
     }
 
-    /// 该类词缀直接接在什么性质的词干之后。
+    /// 前接词干所需的语法性质。
     pub fn stem_kind(self) -> StemKind {
         match self {
             Category::VerbVoice
@@ -128,7 +120,7 @@ impl Category {
         }
     }
 
-    /// 加缀后得到的词干性质（用于链内接续的词干类型检查）。
+    /// 加缀后得到的词干性质。
     pub fn result_kind(self) -> StemKind {
         match self {
             Category::VerbVoice
@@ -154,7 +146,7 @@ pub enum StemKind {
     Verb,
     Nominal,
     Any,
-    /// 句法上封闭，后面不能再接词缀。
+    /// 句终封闭词形。
     Closed,
 }
 
@@ -196,13 +188,13 @@ pub struct SuffixRule {
     pub connect: Connect,
     pub followed_by: u32,
     pub explicit: bool,
-    /// 接在以 ᠨ 结尾的词干上时该 ᠨ 脱落（如 ᠮᠣᠷᠢᠨ → ᠮᠣᠷᠢᠲᠠᠢ）。
+    /// 接在 `ᠨ` 收尾词干上时词干末 `ᠨ` 脱落（如 `ᠮᠣᠷᠢᠨ → ᠮᠣᠷᠢᠲᠠᠢ`）。
     pub stem_n_drop: bool,
-    /// 该词缀之后的词缀一律取阴性形式（目前仅 -ᠰᠬᠢ）。
+    /// 后续词缀统一取阴性形式（如 `-ᠰᠬᠢ`）。
     pub harmony_front_after: bool,
-    /// 使用频度先验：0 常用，1 书面语，2 罕用，3 古体。
+    /// 使用频度等级：0 常用，1 书面语，2 罕用，3 古体。
     pub rarity: u8,
-    /// connect 为 optional 时，只有词干末字母在此集合内才出现连接元音（空表示不限）。
+    /// `connect` 为 `optional` 时允许插入连接元音的前接词干末字母集合。
     pub connect_after: Vec<char>,
 }
 
@@ -211,14 +203,14 @@ struct Form {
     letters: Vec<char>,
     gender: Gender,
     rule: usize,
-    /// 允许的前一字母集合（由表中 "after …" 条件解析得到）；None 表示不限。
+    /// 允许的前接字母集合。
     prev_allowed: Option<Vec<char>>,
 }
 
 const CONSONANTS: &str = "ᠨᠩᠪᠫᠬᠭᠮᠯᠰᠱᠲᠳᠴᠵᠶᠷᠸᠹᠺᠻᠼᠽᠾᠿᡀᡁᡂ";
 const VOWEL_LETTERS: &str = "ᠠᠡᠢᠣᠤᠥᠦᠧ";
 
-/// 解析 "after vowel, n, ng, l, m" / "after consonant other than n" 一类条件为前字母集合。
+/// 解析词缀表中的前接音条件，返回允许的前接字母集合。
 fn parse_prev_condition(text: &str) -> Option<Vec<char>> {
     let idx = text.find("after ")?;
     let rest = &text[idx + 6..];
@@ -306,13 +298,11 @@ fn parse_prev_condition(text: &str) -> Option<Vec<char>> {
     Some(set)
 }
 
-/// 编译后的显性词缀语法。
+/// 词缀语法自动机。
 pub struct Grammar {
     rules: Vec<SuffixRule>,
-    /// 按词尾字母索引的绑定形式，便于从词尾向前匹配。
     by_last: HashMap<char, Vec<Form>>,
     max_form_len: usize,
-    /// 使后续词缀和谐重置为阴性的词缀形式。
     front_reset_forms: Vec<Vec<char>>,
 }
 
@@ -408,8 +398,7 @@ impl Grammar {
                 connect_after,
             });
 
-            // 基本形的前字母条件来自 gloss（如 "dative-locative after vowel, n, ng, l, m"），
-            // 异体各自带括号条件（如 "ᠨᠠ(after ng, m)"）。
+            // 解析基本形与各异体的前接字母条件。
             let base_cond = ci_gloss.and_then(|i| parse_prev_condition(get(i)));
             let mut forms: Vec<(Vec<char>, Gender, Option<Vec<char>>)> = Vec::new();
             let m = strip_to_letters(get(ci_m));
@@ -433,7 +422,6 @@ impl Grammar {
                     forms.push((letters, g, parse_prev_condition(alt)));
                 }
             }
-            // 带 MVS 的词尾元音（ᠯᠤᠭ᠎ᠠ、ᠶ᠎ᠠ）在去掉控制符后与普通拼写一致，无需特殊处理。
             for (letters, gender, prev_allowed) in forms {
                 if harmony_front_after {
                     front_reset_forms.push(letters.clone());
@@ -460,7 +448,7 @@ impl Grammar {
         &self.rules
     }
 
-    /// 该字符串是否恰好是某个分写词缀的形式（如独立成 token 的 ᠶᠢᠨ）。
+    /// 判断字符串是否为分写词缀形式。
     pub fn is_detached_form(&self, word: &str) -> bool {
         let letters: Vec<char> = word.chars().collect();
         let Some(last) = letters.last() else {
@@ -480,18 +468,13 @@ impl Grammar {
         &self.rules[idx]
     }
 
-    /// 枚举一个绑定词形（不含分写部分）的全部合法切分。
-    ///
-    /// 约束：接续表、词干类型（动词缀只能接动词干或动词化结果）、元音和谐、
-    /// 连接元音只在 `connect != no` 的词缀前允许；链首词缀若以元音开头，
-    /// 该元音也可能是词干末元音，这个歧义留给词干词典解决。
+    /// 枚举连写词形的全部合法词干与词缀链切分。
     pub fn analyze(&self, word: &str) -> Vec<Analysis> {
         self.analyze_with(word, false)
     }
 
-    /// 同 [`analyze`](Self::analyze)，`allow_glued` 时额外允许分写词缀连写在词尾（标记 `glued`）。
+    /// 枚举词形的合法切分；`allow_glued` 为真时纳入词尾连写的分写词缀。
     pub fn analyze_with(&self, word: &str, allow_glued: bool) -> Vec<Analysis> {
-        // 只看字母：自由变体选择符、MVS、零宽连接符不参与形态分析
         let letters: Vec<char> = word
             .chars()
             .filter(|c| ('\u{1820}'..='\u{1878}').contains(c))
@@ -531,7 +514,7 @@ impl Grammar {
         let Some(forms) = self.by_last.get(&letters[end - 1]) else {
             return;
         };
-        // 前接材料的和谐类：若以重置词缀（-ᠰᠬᠢ）结尾则为阴性，否则取最后一个定类元音。
+        // 前接部分以 `-ᠰᠬᠢ` 结尾时重置为阴性，其余取末个定类元音。
         let stem_class = |upto: usize| {
             let prefix = &letters[..upto];
             if self
@@ -554,7 +537,6 @@ impl Grammar {
             let rule = &self.rules[form.rule];
             if let Some(allowed) = &form.prev_allowed {
                 let prev = letters[end - n - 1];
-                // 连接元音前的条件按词干末字母判断，因此这里允许元音通过，由后续连接元音分支处理。
                 if !allowed.contains(&prev)
                     && !(rule.connect != Connect::No && matches!(prev, 'ᠠ' | 'ᠡ' | 'ᠤ' | 'ᠦ'))
                 {
@@ -562,18 +544,15 @@ impl Grammar {
                 }
             }
             let glued = rule.position == Position::Detached;
-            // 分写词缀只在允许时、且只能作为链尾（词尾）出现。
             if glued && !(allow_glued && next.is_none()) {
                 continue;
             }
-            // 接续：本词缀必须允许后接 `next`；链尾（next 为 None）要求本词缀可居词尾。
             match next {
                 Some(nxt) => {
                     let nxt_cat = self.rules[nxt].category;
                     if rule.followed_by & nxt_cat.bit() == 0 {
                         continue;
                     }
-                    // 词干类型：后接词缀要求的词干性质必须与本词缀的结果性质相容。
                     let need = nxt_cat.stem_kind();
                     let got = rule.category.result_kind();
                     if !kind_compatible(got, need) {
@@ -601,7 +580,7 @@ impl Grammar {
                     if !matches!(v, 'ᠠ' | 'ᠡ' | 'ᠤ' | 'ᠦ') {
                         continue;
                     }
-                    // 连接元音只出现在辅音收尾的词干之后
+                    // 连接元音仅出现在辅音收尾词干之后。
                     if stem_end < 2
                         || matches!(
                             letters[stem_end - 2],
@@ -610,7 +589,6 @@ impl Grammar {
                     {
                         continue;
                     }
-                    // 限定条件：如 -ᠪᠠ 只在词干末 ᠪ 之后出现连接元音（ᠠᠪᠤᠪᠠ）。
                     if !rule.connect_after.is_empty()
                         && (stem_end < 2 || !rule.connect_after.contains(&letters[stem_end - 2]))
                     {
@@ -621,7 +599,6 @@ impl Grammar {
                 if stem_end < MIN_STEM_LEN {
                     continue;
                 }
-                // 元音和谐：词缀性别须与词干定类一致；词干无定类元音时不约束。
                 if let Some(cls) = stem_class(stem_end) {
                     let ok = match (form.gender, cls) {
                         (Gender::Neutral, _) => true,
@@ -648,7 +625,7 @@ impl Grammar {
                 });
                 self.walk(letters, stem_end, Some(form.rule), allow_glued, chain, out);
                 chain.pop();
-                // 词干末 ᠨ 脱落的变体：只在链首（直接接词干）且词干不以 ᠨ 结尾时给出。
+                // 还原链首词缀前脱落的词干末 `ᠨ`。
                 if rule.stem_n_drop
                     && chain.is_empty()
                     && letters[stem_end - 1] != 'ᠨ'
@@ -685,11 +662,10 @@ fn kind_compatible(got: StemKind, need: StemKind) -> bool {
 pub struct Segment {
     pub rule: usize,
     pub connect_vowel: bool,
-    /// 该词缀（含连接元音）在词中的起始字符下标。
     pub start: usize,
-    /// 本应分写（NNBSP）的词缀被连写在词身上。
+    /// 分写词缀连写标记。
     pub glued: bool,
-    /// 词干末 ᠨ 在该词缀前脱落，`Analysis::stem` 已把 ᠨ 还原。
+    /// 词干末 `ᠨ` 还原标记。
     pub n_restored: bool,
 }
 
@@ -737,12 +713,12 @@ impl fmt::Display for Category {
 // 运行时词干词典与排序分析
 // ---------------------------------------------------------------------------
 
-/// 内置的归纳词干词典（gzip TSV）。
+/// 内置词干词典。
 pub const STEM_LEXICON_GZ: &[u8] = include_bytes!("../data/morph/stems.tsv.gz");
-/// 内置的写法归一表（gzip TSV：异写、正字、类别 m=误拼 l=同形异码）。
+/// 内置写法归一表（`m` 误拼、`l` 同形异码）。
 pub const NORMALIZATION_GZ: &[u8] = include_bytes!("../data/morph/normalization.tsv.gz");
 
-/// 由字形骨架聚类与范式证据得到的写法归一表。
+/// 异写与正字映射表。
 pub struct Normalization {
     map: HashMap<String, (String, char)>,
 }
@@ -805,7 +781,6 @@ impl Lexicon {
         let mut text = String::new();
         dec.read_to_string(&mut text).expect("内置词干词典可解压");
         let mut lex = Self::from_tsv(&text);
-        // 归一表里的异写不作为词干
         let norm = Normalization::embedded();
         lex.stems.retain(|k, _| !norm.is_noncanonical(k));
         lex
@@ -841,8 +816,7 @@ impl Lexicon {
         self.stems.get(stem)
     }
 
-    /// 词形是否存在长度 ≥2 的前缀是词典词干（含词干末 ᠨ 脱落的情形）。
-    /// 用作形态分析前的廉价过滤：没有这样的前缀就不可能被"已知词干 + 词缀链"接受。
+    /// 判断词形是否含有长度 ≥2 的词典词干前缀（含词干末 `ᠨ` 还原）。
     pub fn has_stem_prefix(&self, word: &str) -> bool {
         let letters: Vec<char> = word.chars().collect();
         let mut buf = String::with_capacity(word.len() + 3);
@@ -882,10 +856,7 @@ pub struct RankedAnalysis {
 }
 
 impl Grammar {
-    /// 用词干词典给各切分打分并排序；首项为最优。
-    ///
-    /// 打分与归纳器同源：已知词干按范式规模加分，未知词干按长度付描述代价，
-    /// 词干类别与词缀要求冲突扣分，连接元音是否出现与词干统计比对，罕用词缀与连写扣分。
+    /// 结合词干词典为各切分打分并按得分降序排列。
     pub fn analyze_ranked(&self, word: &str, lexicon: &Lexicon) -> Vec<RankedAnalysis> {
         let mut out: Vec<RankedAnalysis> = self
             .analyze_with(word, true)
@@ -900,8 +871,7 @@ impl Grammar {
                     Some(i) => {
                         score += (1.0 + i.types as f64).ln();
                         let compatible = kind_compatible(i.kind, need) || need == StemKind::Any;
-                        // 短词干带词缀时要求更强的范式证据：一字母词干不带链；
-                        // 二字母需 ≥10 个范式格且类别明确；三字母 ≥3；更长 ≥2。
+                        // 按词干长度分级校验范式规模门槛。
                         let enough = a.chain.is_empty()
                             || match stem_len {
                                 0 | 1 => false,
@@ -916,7 +886,6 @@ impl Grammar {
                         } else {
                             score -= 2.0;
                         }
-                        // 动词干裸出现只有命令式一种读法，略降。
                         if a.chain.is_empty() && i.kind == StemKind::Verb {
                             score -= 1.5;
                         }
@@ -956,7 +925,6 @@ impl Grammar {
                     if seg.n_restored {
                         score -= 0.5;
                     }
-                    // 派生词缀多已词汇化进词干词典，运行时分析里给予劣势
                     if matches!(
                         r.category,
                         Category::DerivNounFromVerb
@@ -967,7 +935,6 @@ impl Grammar {
                         score -= 1.0;
                     }
                 }
-                // 一两个字母的词干几乎只能是代词或少数单音节词，带长链时不可信
                 if stem_len <= 2 && a.chain.len() >= 2 {
                     score -= 3.0;
                 } else if stem_len <= 2 && !a.chain.is_empty() {
@@ -988,7 +955,7 @@ impl Grammar {
         out
     }
 
-    /// 词形是否能被"已知词干 + 合法词缀链"解释（不含连写的分写词缀）。
+    /// 判断词形是否可分解为词典词干与连写词缀链。
     pub fn accepts(&self, word: &str, lexicon: &Lexicon) -> bool {
         self.analyze_ranked(word, lexicon)
             .iter()
@@ -997,11 +964,10 @@ impl Grammar {
 }
 
 // ---------------------------------------------------------------------------
-// 错误模型：加权字形编辑 ∘ 形态接受
+// 加权字形编辑候选
 // ---------------------------------------------------------------------------
 
-/// 字形层面的替换代价。齿形字母（ᠠ ᠡ ᠢ ᠨ）之间的增删替换是电子文本里最常见的错误，
-/// 其次是 ᠤ/ᠦ、ᠣ/ᠥ、ᠬ/ᠭ、ᠲ/ᠳ、ᠶ/ᠢ 这类形近或同位字母。
+/// 单字符替换的字形距离代价。
 fn substitution_cost(a: char, b: char) -> f64 {
     if a == b {
         return 0.0;
@@ -1059,14 +1025,12 @@ pub struct MorphCandidate {
 }
 
 impl Grammar {
-    /// 代价不超过 `max_cost` 的字形编辑邻域（词形 → 最小代价），不做形态过滤。
-    ///
-    /// 第一步编辑不限类型；第二步只允许廉价编辑（≤1.0），使齿计数类双重错误可达而搜索空间受控。
+    /// 枚举代价在 `max_cost` 以内的字形编辑邻域。
     pub fn edit_neighborhood(word: &str, max_cost: f64) -> HashMap<String, f64> {
         Self::edit_neighborhood_depth(word, max_cost, 2)
     }
 
-    /// 同上，但限定最多 `max_depth` 步编辑（第二步只允许代价 ≤1.0 的廉价编辑）。
+    /// 按最大步数 `max_depth` 枚举字形编辑邻域（第二步仅展开代价 `<= 1.0` 的编辑）。
     pub fn edit_neighborhood_depth(
         word: &str,
         max_cost: f64,
@@ -1148,7 +1112,7 @@ impl Grammar {
         let n = cur.len();
         let mut out = Vec::new();
         for i in 0..n {
-            // 替换；词尾的 ᠠ/ᠡ↔ᠨ 与 ᠬ↔ᠭ 是旧转换器最常见的混淆（语料验证），代价更低
+            // 词尾 `ᠠ/ᠡ↔ᠨ` 与 `ᠬ↔ᠭ` 取较低代价。
             let last = i + 1 == n;
             for b in EDIT_ALPHABET.chars() {
                 if b == cur[i] {
@@ -1170,20 +1134,18 @@ impl Grammar {
                     out.push((v, c));
                 }
             }
-            // 删除
             if n > 2 {
                 let mut v = cur.to_vec();
                 v.remove(i);
                 out.push((v, indel_cost(cur[i])));
             }
-            // 相邻换位
             if i + 1 < n && cur[i] != cur[i + 1] {
                 let mut v = cur.to_vec();
                 v.swap(i, i + 1);
                 out.push((v, TRANSPOSE_COST));
             }
         }
-        // 整词阴阳翻转：所有元音同时换性别（旧文本里齿计数/ᠤᠦ 混淆常整词一致出现）
+        // 整词元音阴阳翻转。
         let flipped: Vec<char> = cur
             .iter()
             .map(|&c| match c {
@@ -1199,7 +1161,6 @@ impl Grammar {
         if flipped != cur {
             out.push((flipped, HARMONY_FLIP_COST));
         }
-        // 插入（含词尾）
         for i in 0..=n {
             for b in "ᠠᠡᠢᠨᠤᠦᠣᠥᠶᠭ".chars() {
                 let mut v = cur.to_vec();
@@ -1271,13 +1232,10 @@ const GLUED_COST: f64 = 3.0;
 /// 书面语/罕用/古体词缀每级的先验罚分。
 const RARITY_COST: f64 = 1.5;
 
-/// 范式规模对词干可信度的影响（对数线性权重）。
 const PARADIGM_ALPHA: f64 = 1.5;
-/// 词形作为范式证据的饱和词次：低于此值的词形按比例折算，抑制噪声词形撑起伪词干。
+/// 低频词形范式证据的饱和词次。
 const EVIDENCE_SATURATION: f64 = 20.0;
-/// 新词干的描述长度惩罚（按字母数）。
 const STEM_LEN_COST: f64 = 2.0;
-/// 先验命中的词干加成。
 const PRIOR_BONUS: f64 = 2.0;
 
 impl<'g> Inducer<'g> {
@@ -1316,8 +1274,7 @@ impl<'g> Inducer<'g> {
         self.words.push((word.to_string(), count, analyses));
     }
 
-    /// 词形的名词性分写证据：接过 ≥2 种分写格/领属/复数词缀，且这类用法占其词次的 5% 以上时，
-    /// 返回不同词缀数；否则为 0（空格分写的语料里同形的独立词会制造少量假证据）。
+    /// 返回词形接过分写格/领属/复数词缀的种类数（要求 ≥2 种且占比 ≥5%）。
     pub fn cells_of(&self, word: &str) -> f64 {
         let Some(&(n_cells, weight)) = self.cells.get(word) else {
             return 0.0;
@@ -1334,7 +1291,6 @@ impl<'g> Inducer<'g> {
         }
     }
 
-    /// 当前估计下某词干的类别（未见词干按 Any）。
     fn stem_kind_of(&self, stem: &str) -> StemKind {
         self.stems
             .get(stem)
@@ -1342,14 +1298,9 @@ impl<'g> Inducer<'g> {
             .unwrap_or(StemKind::Any)
     }
 
-    /// 生成式打分：log P(词干) + Σ log P(词缀单元 | 词干类别) + log P(停止 | 词干类别)。
-    ///
-    /// 词干概率由范式规模（以该词干分析的词形数）估计，未见词干按字母长度给描述长度代价；
-    /// 词缀单元与"停止"共用一个按词干类别条件化的多项分布：动词干很少裸出现，
-    /// 名词干很少直接接动词屈折，这一差异由数据自己给出。
+    /// 计算切分对数得分：`log P(词干) + Σ log P(词缀单元 | 词干类别) + log P(终止 | 词干类别)`。
     fn score(&self, a: &Analysis, count: f64, cells: f64, self_post: f64, uniform: bool) -> f64 {
         let g = self.grammar;
-        // 词形在语料里接过分写词缀，说明它是名词性的；以句终词缀（陈述式、副动词、命令式）收尾的分析不相容。
         if cells >= 2.0 {
             if let Some(last) = a.chain.last() {
                 if g.rule(last.rule).category.result_kind() == StemKind::Closed && !last.glued {
@@ -1360,9 +1311,8 @@ impl<'g> Inducer<'g> {
         let stem_len = a.stem.chars().count() as f64;
         let new_stem = (-STEM_LEN_COST * stem_len).exp();
         let mut s = 0.0;
-        // 首轮完全均匀，避免初始化偏向短词干导致自我强化。
         if !uniform {
-            // 留一法：扣除本词形自身对该词干范式计数的贡献，只有被其他词形复用的词干才便宜。
+            // 留一法：扣除当前词形自身对范式规模的贡献。
             let types = (self.stems.get(&a.stem).map(|e| e.types).unwrap_or(0.0)
                 - self_post * (count / EVIDENCE_SATURATION).min(1.0))
             .max(0.0);
@@ -1381,7 +1331,6 @@ impl<'g> Inducer<'g> {
                 s += ((c + 0.5) / denom).ln();
             }
             s += ((self.stop_total.get(&kind).copied().unwrap_or(0.0) + 0.5) / denom).ln();
-            // 词干类型一致性：动词缀接在已判为名词干的词干上扣分，反之亦然。
             let need = a.stem_kind(g);
             match (kind, need) {
                 (StemKind::Verb, StemKind::Nominal) | (StemKind::Nominal, StemKind::Verb) => {
@@ -1465,7 +1414,7 @@ impl<'g> Inducer<'g> {
                         }
                     }
                 }
-                // 单元统计按词形计（而非词次），与词干的范式规模同一量纲。
+                // 单元统计按词形计，与词干范式规模同量纲。
                 for seg in &a.chain {
                     *chain_unit
                         .entry((kind, seg.rule, seg.connect_vowel))
@@ -1606,7 +1555,6 @@ mod tests {
     #[test]
     fn harmony_blocks_wrong_gender() {
         let g = g();
-        // 阳性词干不能接阴性 ᠭᠰᠡᠨ
         assert!(!has(&g, "ᠶᠠᠪᠤᠭᠰᠡᠨ", "ᠶᠠᠪᠤ+ptcp_gsen"));
         assert!(!g
             .analyze("ᠶᠠᠪᠤᠭᠰᠡᠨ")
@@ -1617,7 +1565,6 @@ mod tests {
     #[test]
     fn continuation_blocks_finite_before_case() {
         let g = g();
-        // 陈述式 -ᠪᠠ 后不能再接词缀：ᠶᠠᠪᠤᠪᠠᠯ 只能是条件副动词，不能是 ᠪᠠ+ᠯ
         let descs: Vec<String> = g
             .analyze("ᠶᠠᠪᠤᠪᠠᠯ")
             .iter()
@@ -1630,7 +1577,6 @@ mod tests {
     #[test]
     fn ski_resets_harmony_to_front() {
         let g = g();
-        // ᠵᠠᠶᠢᠯᠠᠰᠬᠢᠵᠦ：阳性词干 + ᠰᠬᠢ 之后取阴性 ᠵᠦ
         assert!(has(&g, "ᠵᠠᠶᠢᠯᠠᠰᠬᠢᠵᠦ", "ᠵᠠᠶᠢᠯᠠ+asp_ski+cvb_ju"));
         assert!(!has(&g, "ᠵᠠᠶᠢᠯᠠᠰᠬᠢᠵᠤ", "ᠵᠠᠶᠢᠯᠠ+asp_ski+cvb_ju"));
     }
@@ -1645,10 +1591,8 @@ mod tests {
     #[test]
     fn allomorph_conditions_enforced() {
         let g = g();
-        // dnv_la 的 ᠨᠠ 异体只出现在 ᠩ/ᠮ 之后：ᠪᠣᠯᠤᠨᠠ 不能切成 ᠪᠣᠯᠤ+dnv_la
         assert!(!has(&g, "ᠪᠣᠯᠤᠨᠠ", "ᠪᠣᠯᠤ+dnv_la"));
         assert!(has(&g, "ᠪᠣᠯᠤᠨᠠ", "ᠪᠣᠯ+V+fin_na"));
-        // ᠴᠤ 只在 b g d r s 之后：ᠶᠠᠪᠤᠴᠤ 不合法，ᠠᠪᠴᠤ 合法
         assert!(!has(&g, "ᠶᠠᠪᠤᠴᠤ", "ᠶᠠᠪᠤ+cvb_cu"));
         assert!(has(&g, "ᠠᠪᠴᠤ", "ᠠᠪ+cvb_cu"));
     }
@@ -1656,10 +1600,8 @@ mod tests {
     #[test]
     fn connect_vowel_restricted_by_stem_final() {
         let g = g();
-        // -ᠪᠠ 的连接元音只在 ᠪ 后：ᠠᠪᠤᠪᠠ 合法，ᠭᠠᠷᠤᠪᠠ 不再切成 ᠭᠠᠷ+V+ᠪᠠ
         assert!(has(&g, "ᠠᠪᠤᠪᠠ", "ᠠᠪ+V+fin_ba"));
         assert!(!has(&g, "ᠭᠠᠷᠤᠪᠠ", "ᠭᠠᠷ+V+fin_ba"));
-        // -ᠳᠠᠭ 不带连接元音
         assert!(!has(&g, "ᠪᠣᠯᠤᠳᠠᠭ", "ᠪᠣᠯ+V+ptcp_dag"));
         assert!(has(&g, "ᠪᠣᠯᠳᠠᠭ", "ᠪᠣᠯ+ptcp_dag"));
     }
@@ -1675,7 +1617,6 @@ mod tests {
         assert_eq!(best("ᠠᠵᠢᠯᠯᠠᠬᠤ"), "ᠠᠵᠢᠯᠯᠠ+ptcp_qu");
         assert_eq!(best("ᠬᠥᠮᠦᠰ"), "ᠬᠥᠮᠦᠨ+(-n)+pl_s");
         assert!(g.accepts("ᠶᠠᠪᠤᠭᠰᠠᠨ", &lex));
-        // 和谐违例、乱码不接受
         assert!(!g.accepts("ᠶᠠᠪᠤᠭᠰᠡᠨ", &lex));
         assert!(!g.accepts("ᠤᠯᠡᠠ", &lex));
     }

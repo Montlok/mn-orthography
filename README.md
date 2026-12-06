@@ -1,17 +1,17 @@
 # mn-orthography
 
-传统蒙古文（Hudum）文本修复、正字法规范化、词法核验与输入预测工具。单文件二进制已内嵌词表、UTN #57 字形规则与树模型参数（合计约 `3.4 MB`），编译后直接运行。
+传统蒙古文文本修复、正字法规范化、形态分析、词法核验与输入预测工具。单文件二进制内嵌词表、词干词典、UTN #57 字形规则与决策树参数，编译后直接运行。
 
-传统蒙古文词中与词尾存在多组同形字母（圆唇元音 `ᠣ o / ᠤ u`、`ᠥ ö / ᠦ ü`，齿龈塞音 `ᠲ t / ᠳ d`，小舌与软腭音 `ᠬ q / ᠭ g`，半元音与元音 `ᠶ y / ᠢ i`），历史电子文本还常带有蒙科立私有区字形码、混用的附加成分分隔符与传输控制符。本项目将 [mongol-norm](https://github.com/Satsrag/mongol-norm)（MIT）的 UTN #57 字形引擎与 [mn-encoding](https://github.com/Montlok/mn-encoding) 的编码转换源码并入 `norm` 与 `encoding` 模块，配合音系形态规则、词表索引和 GBDT 模型完成处理。
+传统蒙古文词中与词尾存在多组同形字母（圆唇元音 `ᠣ/ᠤ`、`ᠥ/ᠦ`，齿龈塞音 `ᠲ/ᠳ`，小舌与软腭音 `ᠬ/ᠭ`，半元音与元音 `ᠶ/ᠢ`），历史电子文本还常带有蒙科立私有区字形码、混用的附加成分分隔符与传输控制符。本工具整合 `norm` 字形引擎、`encoding` 编码转换、形态后缀自动机、词表索引与决策树模型完成处理。
 
-`mn-orthography fix` 按以下六步将蒙科立 PUA、MW Unicode、OCR 输出或键盘输入统一为 GB/T 25914-2023 蒙古文 Unicode：
+`mn-orthography fix` 按六步将蒙科立私有区文本、MW 文本、OCR 输出或键盘输入统一为 GB/T 25914-2023 蒙古文 Unicode：
 
-1. **编码转换**：将蒙科立 PUA 字形码映射为蒙古文 Unicode。
+1. **编码转换**：将蒙科立私有区字形码映射为蒙古文 Unicode。
 2. **字符清理**：过滤蒙古文前后的 `ZWSP`、`BOM`、软连字符等传输控制符。
 3. **分隔规范**：附加成分前归为 `NNBSP`，词尾分写元音前归为 `MVS`，切分粘连格后缀。
 4. **控制精简**：经 UTN #57 字形比对删减多余的 `ZWJ`、`ZWNJ`、`MVS`。
 5. **同形恢复**：恢复 `o/u`、`ö/ü`、`a/e`、`t/d`、`q/g`、`i/y` 的标准码位。
-6. **拼写纠错**：生成编辑距离 1 的候选词并由 LightGBM 结合语境重排。
+6. **拼写纠错**：结合写法归一表、折叠词表近邻与形态编辑候选，由 LightGBM 按语境重排。
 
 ## 编译与安装
 
@@ -28,12 +28,13 @@ cargo install --path .
 | 子命令 | 用途 |
 |---|---|
 | `fix` | 编码转换、控制符清理、分隔符统一、同形码位恢复与拼写纠错 |
-| `encode` | 识别 Unicode / 蒙科立 PUA 编码，执行双向转换或输出名义 Unicode |
+| `encode` | 识别 Unicode / 蒙科立私有区编码，执行双向转换或输出名义 Unicode |
 | `correct` | 保持字符长度与 UTN #57 字形一致的同形码位恢复（可选 `--grammar` 校对格变体） |
-| `check` | 词干与附加成分切分、阴阳和谐检查、词表频次查询与同形词诊断 |
+| `morph` | 枚举词形的合法词干与词缀链切分并按得分排序 |
+| `check` | 词干与附加成分切分、形态分析、阴阳和谐检查与同形词诊断 |
 | `predict` | 同形容错词干前缀补全、格附加成分补全与语境下词预测 |
-| `translit` | 蒙古文码位与可见拉丁转写互查（`MVS` 记 `-`，`NNBSP` 记 `_`，`FVS1..4` 记 `¹²³⁴`） |
-| `classes` / `standardize` | 统计语料圆唇元音等价类标准写法表，批量正则化 JSONL 并输出 `SHA256SUMS` |
+| `translit` | 蒙古文码位与拉丁转写互查（`MVS` 记 `-`，`NNBSP` 记 `_`，`FVS1..4` 记 `¹²³⁴`） |
+| `classes` / `standardize` | 统计圆唇元音等价类标准写法表，批量正则化 JSONL 并生成 `SHA256SUMS` |
 | `std-rate` / `ocr-rate` / `lexnorm` | 标准表同形异码率、整页 OCR 对齐评测、MultiLexNorm 序列评分 |
 
 ### 1. 文本修复（`fix`）
@@ -123,13 +124,14 @@ mn-orthography correct --text "ᠭᠠᠵᠠᠷ ᠳᠤ ᠦᠨᠳᠦᠰᠦᠨ 
 mn-orthography correct --input corpus.jsonl --field text --out normalized.jsonl
 ```
 
-### 4. 词法核验（`check`）
+### 4. 词法核验与形态切分（`check` / `morph`）
 
 ```bash
 mn-orthography check --text "ᠮᠣᠩᠭᠣᠯ ᠤᠨ ᠪᠢᠴᠢᠪᠥᠷᠢ" --issues-only
+mn-orthography morph ᠪᠣᠯᠤᠭᠰᠠᠨ ᠠᠵᠢᠯᠯᠠᠭᠰᠠᠳ
 ```
 
-输出 JSON 数组，包含 `status`（`valid_formal`、`valid_dictionary`、`valid_stem_and_suffix`、`valid_inflected_root`、`valid_loan_or_proper`、`orthographic_mismatch`、`unlisted_stem`）、词干与后缀切分、阴阳属性及同形词列表：
+`check` 输出 JSON 数组，包含 `status`（`valid_formal`、`valid_dictionary`、`valid_stem_and_suffix`、`valid_inflected_root`、`valid_morphology`、`valid_loan_or_proper`、`orthographic_mismatch`、`unlisted_stem`）、词干与后缀切分、`analysis` 形态链、阴阳属性及同形词列表：
 
 ```json
 [
@@ -146,7 +148,8 @@ mn-orthography check --text "ᠮᠣᠩᠭᠣᠯ ᠤᠨ ᠪᠢᠴᠢᠪᠥᠷ�
     "source": "harmony_law",
     "formal_count": 0,
     "in_dictionary": false,
-    "homographs": []
+    "homographs": [],
+    "analysis": "ᠪᠢᠴᠢ+dvn_buri"
   }
 ]
 ```
@@ -220,12 +223,13 @@ assert!(shaper.same_shape("ᠮᠣᠩᠭᠣᠯ", "ᠮᠤᠩᠭᠤᠯ").unwrap());
 
 ## 模块结构
 
-- `encoding`：蒙科立 PUA（`U+E234..=U+E34F`）与蒙古文 Unicode 双向映射、MW 文本流清理与名义 Unicode 转换。
-- `norm` + `shaping`：UTN #57 / GB/T 25914-2023 书写单元计算、字形等价判定与原位槽位投影，保留文本原有的自由变体选择符（`FVS1..4`）与文献前舌喉音（`ᢈ` / `ᢉ`）。
-- `rules`：音系与构词规则（Poppe §§32–34, §§224, §§281–309），涵盖 17 类附加成分的词干末音变体推导、半元音 `ᠶ` / 元音 `ᠢ` 位置分布与词干圆唇和谐。
-- `model`：前缀压缩词表（`178,576` 词条）、西里尔词头交叉核实整词（`37,079` 条）与动词词根（`15,908` 条），支持派生与屈折复合词的后缀剥离回查。
-- `lgbm`：树模型推理器，承载三组 GBDT：`lgbm_oov`（`350` 棵树，`28` 维音位与词缀特征）、`lgbm_ctx`（`220` 棵树，`14` 维双侧词干共现与标点特征）以及 `spell_ranker`（`2,000` 棵树，`20` 维编辑代价、频次与双侧语境特征）。
-- `robust`：`fix` 流水线实现，后四步循环执行至输出收敛，满足 `fix(fix(x)) == fix(x)`。
+- `encoding`：蒙科立私有区（`U+E234..=U+E34F`）与蒙古文 Unicode 双向映射、MW 文本流清理与名义 Unicode 转换。
+- `norm` + `shaping`：UTN #57 / GB/T 25914-2023 书写单元计算、字形等价判定与原位投影，保留自由变体选择符 `FVS1..4` 与文献前舌喉音 `ᢈ`/`ᢉ`。
+- `rules`：音系与构词规则，涵盖 17 类附加成分的词干末音变体推导、`ᠶ`/`ᠢ` 位置分布与词干圆唇和谐。
+- `morph`：词缀语法后缀自动机、期望最大化词干归纳器、词干词典、写法归一表与加权字形编辑候选生成。
+- `model`：前缀压缩词表（`178,576` 词条）、西里尔词头核实整词（`37,079` 条）与动词词根（`15,908` 条）。
+- `lgbm`：决策树推理器，承载 `lgbm_oov`（`350` 棵树，`28` 维音位与词缀特征）、`lgbm_ctx`（`220` 棵树，`14` 维双侧词干共现与标点特征）以及 `spell_ranker`（`2,000` 棵树，`20` 维编辑代价、频次与双侧语境特征）。
+- `robust`：`fix` 六步修复，后四步循环执行至输出收敛，满足 `fix(fix(x)) == fix(x)`。
 
 ## 评测结果
 
@@ -233,17 +237,17 @@ assert!(shaper.same_shape("ᠮᠣᠩᠭᠣᠯ", "ᠮᠤᠩᠭᠤᠯ").unwrap());
 
 ### 1. 字形一致性与幂等性
 
-在 GB/T 25914-2023 标准验证词表（EAC，`972` 词）与留出评测集（`1,973` 句）上检验 `correct` 的三项性质：
+在 GB/T 25914-2023 标准验证词表（`972` 词）与留出评测集（`1,973` 句）上检验 `correct` 的三项性质：
 
 | 数据集 | 规模 | 字符等长率 | UTN #57 字形一致率 | 幂等率 `f(f(x)) == f(x)` |
 |---|---:|---:|---:|---:|
-| GB/T 25914-2023 EAC 词表 | 972 词 | 100.00% | 100.00% | 100.00% |
+| GB/T 25914-2023 标准验证词表 | 972 词 | 100.00% | 100.00% | 100.00% |
 | `dev` | 595 句 | 100.00% | 100.00% | 100.00% |
 | `test` | 1,378 句 | 100.00% | 100.00% | 100.00% |
 
 ### 2. MultiLexNorm 同形异码恢复
 
-按 MultiLexNorm（W-NUT 2021）指标评测：`ERR = (TP - FP) / (TP + FN)`，精确率加权 `F0.5`（`beta = 0.5`），同字异码率按每百个蒙古文字母统计。`test` 全集 `1,378` 句（`23,101` 词元）耗时 `0.62 s`：
+按 MultiLexNorm 指标评测：`ERR = (TP - FP) / (TP + FN)`，精确率加权 `F0.5`（`beta = 0.5`），同字异码率按每百个蒙古文字母统计。`test` 全集 `1,378` 句（`23,101` 词元）耗时 `0.62 s`：
 
 | 划分 | 模式 | Syn ERR | Syn P | Syn R | Syn F0.5 | Syn 异码率 | OCR F0.5 | 全集 R |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -326,8 +330,31 @@ python scripts/noisy_bench.py score --out-dir mn_noisy_v1 --split dev
 cargo test --release
 ```
 
-## 致谢与许可证
+## 许可证与鸣谢
 
-- 仓库主体采用 [Apache-2.0](LICENSE) 许可证；`src/norm/` 沿用上游 [MIT](src/norm/LICENSE-MIT) 许可证（第三方声明见 [`src/norm/NOTICE`](src/norm/NOTICE)）。
-- `src/norm/` 并入自 Satsrag Borzood 的 [mongol-norm](https://github.com/Satsrag/mongol-norm) v0.5.0（提交 `72b282d`），其字形规则移植自 Kushim-Jiang 的 [mongfontbuilder](https://github.com/Kushim-Jiang/mongfontbuilder)（MIT）；规则表与回归用例位于 `data/norm/`、`tests/norm/` 与 `docs/written-units.md`，镜像仓库为 [Montlok/mongol-norm](https://github.com/Montlok/mongol-norm)。
-- `src/encoding/` 并入自 [Montlok/mn-encoding](https://github.com/Montlok/mn-encoding)。
+### 许可证
+
+仓库主体采用 [Apache-2.0](LICENSE) 许可证；`src/norm/` 沿用上游 [MIT](src/norm/LICENSE-MIT) 许可证（第三方声明见 [`src/norm/NOTICE`](src/norm/NOTICE)）。
+
+### 开源项目与数据资源
+
+- [Satsrag/mongol-norm](https://github.com/Satsrag/mongol-norm)（Satsrag Borzood，MIT 许可证）：`src/norm/` 并入其 v0.5.0 书写单元字形引擎，规则表与回归用例位于 `data/norm/`、`tests/norm/` 与 `docs/written-units.md`，镜像仓库为 [Montlok/mongol-norm](https://github.com/Montlok/mongol-norm)。
+- [Kushim-Jiang/mongfontbuilder](https://github.com/Kushim-Jiang/mongfontbuilder)（Kushim-Jiang，MIT 许可证）：`mongol-norm` 上游字形规则来源。
+- [Montlok/mn-encoding](https://github.com/Montlok/mn-encoding)：`src/encoding/` 并入其蒙科立私有区与蒙古文 Unicode 转换实现。
+- [microsoft/LightGBM](https://github.com/microsoft/LightGBM)：离线训练音位分类、同形消歧与拼写重排决策树模型。
+- [CMLI-NLP/Mongolian-pretrain-dataset](https://huggingface.co/datasets/CMLI-NLP/Mongolian-pretrain-dataset) 等公开传统蒙古文语料资源。
+
+### 标准与参考文献
+
+- 中华人民共和国国家标准：GB/T 25914-2023《信息技术 传统蒙古文名义字符、变形显现字符和控制字符使用规则》、GB/T 32912-2016《信息技术 蒙古文单词词形规范 基本集》。
+- Unicode Technical Note #57: *Encoding and Shaping of the Mongolian Script*.
+- 斯·劳格劳．基于不确定有限自动机的蒙古文校对算法［J］．中文信息学报，2009，23(6)：110-115．
+- 斯·劳格劳，白斯勤，白庆格勒图．一种传统蒙古文拼写检查系统的实现［J］．中央民族大学学报（哲学社会科学版），2021，48(1)：158-168．
+- 那顺乌日图．《蒙古语语法信息词典》及蒙古文词干、词根、词缀自动切分相关研究．
+- 蒙古文正字法词典编委会．蒙古文正字法词典［M］．呼和浩特：内蒙古人民出版社，1999．
+- Nicholas Poppe. *Grammar of Written Mongolian* [M]. Wiesbaden: Otto Harrassowitz, 1954.
+- Rob van der Goot, Alan Ramponi, et al. *MultiLexNorm: A Shared Task on Multilingual Lexical Normalization* [C]. W-NUT 2021.
+
+---
+
+衷心感谢党和政府对少数民族语言文学的规范化、标准化建设和数字化保护工作的高度重视和鼎力支持。

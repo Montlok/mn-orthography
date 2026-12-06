@@ -27,7 +27,7 @@ use mn_orthography::translit::tr;
 #[command(
     name = "mn-orthography",
     version,
-    about = "传统蒙古文（Hudum）文本修复、正字法规范化、词法核验与输入预测工具"
+    about = "传统蒙古文文本修复、正字法规范化、形态分析、词法核验与输入预测工具"
 )]
 struct Cli {
     /// 指定自定义 MNOR 压缩模型路径（默认使用内置模型）。
@@ -153,17 +153,17 @@ enum Commands {
         detect: bool,
     },
 
-    /// 按显性词缀语法枚举词形的全部合法切分（词干 + 词缀链）。
+    /// 枚举词形的合法词干与词缀链切分并按得分排序。
     Morph {
-        /// 待分析的词（可多个）。
+        /// 待分析的词形。
         words: Vec<String>,
 
-        /// 以 JSON 输出。
+        /// 输出 JSON 格式。
         #[arg(long)]
         json: bool,
     },
 
-    /// 用错误模型 + 形态接受生成纠错候选（调试用）。
+    /// 生成字形编辑与形态过滤纠错候选。
     #[command(hide = true)]
     MorphCandidates {
         words: Vec<String>,
@@ -173,14 +173,14 @@ enum Commands {
         top: usize,
     },
 
-    /// 在词形频表上用期望最大化推断词干词典（输入 TSV：词形、词次）。
+    /// 在词形频表上用期望最大化推断词干词典。
     #[command(hide = true)]
     MorphInduce {
         /// 词形频表路径。
         #[arg(short, long)]
         counts: PathBuf,
 
-        /// 输出目录（stems.tsv、segmentations.tsv、unexplained.tsv）。
+        /// 输出目录。
         #[arg(short, long)]
         out: PathBuf,
 
@@ -188,19 +188,19 @@ enum Commands {
         #[arg(long, default_value_t = 6)]
         iters: usize,
 
-        /// 最低词次，低于此值的词形不参与归纳。
+        /// 参与归纳的最低词次。
         #[arg(long, default_value_t = 3)]
         min_count: u32,
 
-        /// 不使用内置模型里的西里尔核实词干作为先验。
+        /// 关闭西里尔核实词干先验。
         #[arg(long)]
         no_prior: bool,
 
-        /// 调试：打印这些词形各分析的得分与后验。
+        /// 输出指定词形的切分得分与后验。
         #[arg(long)]
         explain: Vec<String>,
 
-        /// 把归纳出的词干词典写成压缩 TSV（供嵌入运行时使用）。
+        /// 导出压缩 TSV 词干词典的路径。
         #[arg(long)]
         lexicon_out: Option<PathBuf>,
     },
@@ -700,7 +700,7 @@ fn run(cli: Cli) -> io::Result<()> {
                 if c < min_count || w.is_empty() {
                     continue;
                 }
-                // 统一词尾 ᠶ/ᠢ 写法；独立成 token 的分写词缀不是词。
+                // 统一词尾 `ᠶ/ᠢ` 写法并跳过独立成词元的分写词缀。
                 let w = standard_iy(w);
                 if g.is_detached_form(&w) {
                     continue;

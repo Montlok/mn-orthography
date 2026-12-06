@@ -1,4 +1,4 @@
-//! MultiLexNorm（W-NUT 2021）规范化评测（`lexnorm`）与参考文本对齐的整页 OCR 同形异码率统计（`ocr-rate`）。
+//! MultiLexNorm 评测（`lexnorm`）与整页 OCR 同形异码率统计（`ocr-rate`）。
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
@@ -108,7 +108,7 @@ pub struct LexnormScore {
     pub decision_points: BTreeMap<String, u64>,
 }
 
-/// 提取句子中按空白与 `MVS/NNBSP` 分隔的全部核心书写单元。
+/// 提取句子中按空白与 `MVS/NNBSP` 分隔的书写单元。
 pub fn split_units(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     for (idx, part) in split_with_separators(text).into_iter().enumerate() {
@@ -588,7 +588,7 @@ enum OpTag {
     Insert,
 }
 
-/// 基于最长连续公共子串递归切分的词序列对齐操作码（Ratcliff/Obershelp 算法）。
+/// 按最长连续公共子串递归切分计算词序列对齐操作码。
 fn sequence_opcodes(a: &[String], b: &[String]) -> Vec<(OpTag, usize, usize, usize, usize)> {
     let mut b2j: HashMap<&str, Vec<usize>> = HashMap::new();
     for (j, item) in b.iter().enumerate() {

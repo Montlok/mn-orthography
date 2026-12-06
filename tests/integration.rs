@@ -413,7 +413,7 @@ fn standard_benchmarks_and_strict_invariants() {
     let engine_laws = Engine::embedded_with_mode(EngineMode::Laws).unwrap();
     let engine_lgbm = Engine::embedded_with_mode(EngineMode::Lgbm).unwrap();
 
-    // 1. GB/T 25914-2023 国家标准验证词表（EAC）字形一致性与幂等性检验
+    // 1. GB/T 25914-2023 国家标准验证词表字形一致性与幂等性检验
     if let Some(eac_os) = std::env::var_os("MN_EAC_WORDS_JSON") {
         let eac_path = Path::new(&eac_os);
         if eac_path.exists() {

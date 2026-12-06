@@ -1,4 +1,4 @@
-//! 同形异码圆唇元音等价类建表（`classes`）、基于表的文本正则化（`standardize`）与表对齐指标（`std-rate`）。
+//! 圆唇元音等价类建表（`classes`）、文本正则化（`standardize`）与同形异码率统计（`std-rate`）。
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs::{self, File};
@@ -36,7 +36,7 @@ pub fn fold_u_to_o(word: &str) -> String {
         .collect()
 }
 
-/// 提取词元起止蒙古文字母（`U+1820..=U+18AA`）之间的核心子串。
+/// 提取词元起止蒙古文字母（`U+1820..=U+18AA`）之间的子串。
 pub fn core(token: &str) -> &str {
     let mut start: Option<usize> = None;
     let mut end: usize = 0;

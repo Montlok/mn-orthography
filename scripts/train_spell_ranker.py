@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""训练拼写候选重排 LightGBM 模型并导出 `data/spell_ranker.bin`（MNSR v1）。
-
-流程：
-  1. 读取训练语料 JSONL（`text` 字段），以 60 字母骨架窗口剔除与评测集重叠的文档；
-  2. 按文档划分训练/验证集，对词元注入合成拼写错误（训练噪声生成器独立于评测脚本）；
-  3. 调用 `mn-orthography spell-features` 生成候选与特征；
-  4. 训练二分类 LightGBM（候选是否为正确词形），以组内 Top-1 准确率早停；
-  5. 导出 MNSR 二进制。
+"""训练拼写候选重排模型并导出 `data/spell_ranker.bin`（`MNSR` v1）。
 
 用法：
   python scripts/train_spell_ranker.py --corpus corpus.jsonl \\
@@ -32,7 +25,7 @@ FOLD_ALL = str.maketrans({"ᠡ": "ᠠ", "ᠤ": "ᠣ", "ᠥ": "ᠣ", "ᠦ": "ᠣ"
 CORE_RE = re.compile(r"[\u1820-\u18aa][\u1820-\u18aa\u180b-\u180f\u202f]*")
 ALPHABET = [chr(c) for c in range(0x1820, 0x1843)]
 NNBSP, MVS = "\u202f", "\u180e"
-# 训练噪声：字形近似替换（与评测脚本的混淆表独立编写，覆盖面更宽）
+# 训练噪声字形近似替换表
 VISUAL = {
     "ᠠ": "ᠡᠨᠢ", "ᠡ": "ᠠᠨᠢ", "ᠨ": "ᠠᠡᠢ", "ᠢ": "ᠠᠡᠨᠶ", "ᠶ": "ᠢ", "ᠣ": "ᠤᠥᠦ", "ᠤ": "ᠣᠥᠦ",
     "ᠥ": "ᠦᠣᠤ", "ᠦ": "ᠥᠣᠤ", "ᠰ": "ᠱ", "ᠱ": "ᠰ", "ᠴ": "ᠵ", "ᠵ": "ᠴ", "ᠪ": "ᠫᠤ", "ᠫ": "ᠪ",

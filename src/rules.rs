@@ -1,5 +1,4 @@
-//! 传统蒙古文元音和谐律、半元音/元音分布律、格附加成分音变规则（Poppe §§32–34, §§281–309）
-//! 以及 LightGBM 音位配列特征提取。
+//! 传统蒙古文元音和谐律、半元音与元音分布规则、格附加成分音变及音位特征提取。
 
 use crate::shaping::{
     is_loan_letter, is_variation_selector, lookup_form, project_to_raw, to_back_vowel,
@@ -51,7 +50,7 @@ pub fn is_native_vowel(ch: char) -> bool {
     matches!(ch, 'ᠠ' | 'ᠡ' | 'ᠢ' | 'ᠣ' | 'ᠤ' | 'ᠥ' | 'ᠦ')
 }
 
-/// Poppe §32：词干末个阳性或阴性元音决定后续附加成分的和谐类别。
+/// 词干末个阳性或阴性元音决定后续附加成分的和谐类别。
 pub fn definite_class(text: &str) -> Option<VowelClass> {
     for ch in text.chars().rev() {
         if is_back_vowel(ch) {
@@ -89,10 +88,10 @@ pub fn final_kind(text: &str) -> Option<FinalSound> {
     None
 }
 
-/// 兼顾 `MVS` 与 `FVS` 的半元音 `ᠶ` / 元音 `ᠢ` 分布规范：
-/// 1. 元音（`a, e, o, u, ö, ü, ē`）之后的 `ᠶ`，仅在后接 `[FVS/MVS]* + 元音` 时保持 `ᠶ`，其余位置归为双元音尾 `ᠢ`；
-/// 2. 元音之后紧接 `MVS? + 元音` 的 `ᠢ` 归为元音间半元音 `ᠶ`；
-/// 3. 辅音之后的词末 `ᠶ` 归为词尾元音 `ᠢ`（如 `ᠡᢈᠶ -> ᠡᢈᠢ`、`ᠶ᠋ᠶ -> ᠶ᠋ᠢ`）。
+/// 半元音 `ᠶ` 与元音 `ᠢ` 的位置分布规范：
+/// 1. 元音后的 `ᠶ` 在后接 `[FVS/MVS]* + 元音` 时保持 `ᠶ`，其余位置转为 `ᠢ`；
+/// 2. 元音后紧接 `MVS? + 元音` 的 `ᠢ` 转为 `ᠶ`；
+/// 3. 辅音后的词末 `ᠶ` 转为 `ᠢ`。
 pub fn standard_iy(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let n = chars.len();
@@ -382,7 +381,7 @@ pub fn particle_form_raw(
     project_to_raw(suffix, &target_plain).unwrap_or(target_plain)
 }
 
-/// 用于词根剥离回查的高能产屈折与派生后缀表 `(阳性形式, 阴性形式)`。
+/// 词根剥离回查用的常用屈折与派生后缀表 `(阳性形式, 阴性形式)`。
 pub const PRODUCTIVE_SUFFIXES: &[(&str, &str)] = &[
     ("ᠭᠰᠠᠨ", "ᠭᠰᠡᠨ"),
     ("ᠭᠠᠳ", "ᠭᠡᠳ"),

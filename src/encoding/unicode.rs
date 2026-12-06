@@ -141,7 +141,7 @@ fn convert_word_contextually(word: &[u32]) -> Vec<u32> {
         .filter_map(|(index, &cp)| (!mongol::is_control(cp)).then_some(index))
         .collect();
     if base_indices.is_empty() {
-        // Standalone separator sequence: emit Menksoft suffix space U+E263.
+        // 单独分隔符序列映射为蒙科立附加成分间隔 U+E263。
         return word
             .iter()
             .filter(|&&cp| cp == mongol::MVS)
@@ -173,11 +173,7 @@ fn convert_word_contextually(word: &[u32]) -> Vec<u32> {
             .filter(|&next| mongol::is_fvs(next))
             .unwrap_or(0);
 
-        // base_indices treats MVS (inside the is_control range) as a control
-        // and drops it, which used to swallow the suffix separator of every
-        // word the fixed table does not list (᠊ᠪᠠᠨ, ᠊ᠲᠠᠢ, …). Re-emit it as
-        // the Menksoft gap E263 — except before a separated final vowel,
-        // whose post-MVS glyphs (E26A/E274/…) carry the gap themselves.
+        // 普通附加成分前的 MVS 输出为蒙科立间隔 U+E263；词尾分写 a/e 的间隔已包含在字形码中。
         let gap_lo = prev_base.map_or(0, |p| p + 1);
         if word[gap_lo..index].contains(&mongol::MVS)
             && !(matches!(cp, mongol::A | mongol::E) && index == last)
@@ -201,11 +197,7 @@ fn map_letter(
     below: u32,
     fvs: u32,
 ) -> u32 {
-    // Right after the suffix separator a letter takes its dedicated
-    // suffix-initial form where Menksoft defines one (GB/T fixed sequences:
-    // ᠊ᠲ E309, ᠊ᠳ E310, ᠊ᠶ E321, ᠊ᠤ E292, ᠊ᠦ E2AC, single ᠊ᠢ E282); letters
-    // without one (ᠪ …) keep their regular positional form. ᠠ/ᠡ are handled
-    // by their own post-MVS branches below.
+    // 附加成分首字母优先选用蒙科立专用首形码。
     if above == mongol::MVS && fvs == 0 {
         match cp {
             mongol::TA => return 0xE309,
@@ -214,9 +206,7 @@ fn map_letter(
             mongol::U => return 0xE292,
             mongol::UE => return 0xE2AC,
             mongol::I if below == 0 => return 0xE282,
-            // Suffix-initial ᠠ/ᠡ stay headless (the separated forms the
-            // fixed ᠊ᠠᠴᠠ sequence uses) — the regular word-initial forms
-            // carry a crown and would read as a fresh word.
+            // 附加成分词首 ᠠ/ᠡ 取无冠分写字形。
             mongol::A => return 0xE26A,
             mongol::E => return 0xE274,
             _ => {}
@@ -1111,12 +1101,7 @@ fn context_calls_for_double_tooth_i(word: &[u32], index: usize, above: u32, belo
             && !mongol::needs_long_tooth_u(word, index - 1))
 }
 
-/// Drop the glide ᠶ of a vowel+ᠶᠢ cluster. Menksoft writes that whole
-/// cluster as the double-tooth i (E281) with no separate yod glyph — real
-/// Menksoft text layers never put a ya-code before an i-code — so the ᠶ
-/// must not emit its own letterform; the following ᠢ then sees the vowel
-/// as ``above`` and takes E281 via the double-tooth rule. Word-initial and
-/// FVS-marked ᠶ (᠊ᠶ᠋ᠢᠨ etc.) keep their explicit glyphs.
+/// 合并元音后 `ᠶᠢ` 序列中的过渡 `ᠶ`，使后续 `ᠢ` 直接输出蒙科立双齿字形 `U+E281`。
 fn strip_glide_ya(word: &[u32]) -> Vec<u32> {
     let mut out = Vec::with_capacity(word.len());
     for (index, &cp) in word.iter().enumerate() {
@@ -1194,10 +1179,7 @@ fn is_ou_vowel(codepoint: u32) -> bool {
     matches!(codepoint, mongol::O | mongol::U | mongol::OE | mongol::UE)
 }
 
-/// ᠬ/ᠭ take their feminine letterforms — the glyphs FVS2 forces by hand —
-/// before the feminine vowels ᠡ/ᠥ/ᠦ and before the neutral ᠢ: ki/gi is
-/// written with the feminine form regardless of the word's vowel class
-/// (cf. ᠬᠢᠲᠠᠳ, and the ᠊ᠳᠠᠬᠢ fixed sequence which uses E2DA).
+/// `ᠬ`/`ᠭ` 在阴性元音 `ᠡ/ᠥ/ᠦ` 与中性元音 `ᠢ` 前取阴性字形。
 fn selects_feminine_qg(codepoint: u32) -> bool {
     matches!(codepoint, mongol::E | mongol::OE | mongol::UE | mongol::I)
 }

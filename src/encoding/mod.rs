@@ -1,13 +1,6 @@
-//! 传统蒙古文编码检测、蒙科立（Menksoft）PUA 双向转换与 Unicode 清理（并入自 `mn-encoding`）。
+//! 传统蒙古文编码检测、蒙科立私有区双向转换与 Unicode 清理。
 //!
-//! 支持的编码形态：
-//! - 蒙科立 PUA 显现字形编码（`U+E234..=U+E34F`）；
-//! - 标准蒙古文 Unicode（`U+1800..=U+18AF`，含 `FVS1..FVS4` 与 `MVS U+180E`）；
-//! - MW 惯例 Unicode 文本流（附加成分间隔与传输格式控制符）；
-//! - 名义蒙古文 Unicode（基础字符序列，保留 `MVS`）。
-//!
-//! 本模块输出沿用蒙科立惯例，以 `MVS` 表示附加成分连接；
-//! [`crate::robust`] 在其后按 GB/T 25914-2023 将附加成分前的分隔符归为 `NNBSP`。
+//! 本模块以 `MVS` 表示附加成分连接；[`crate::robust`] 按 GB/T 25914-2023 将附加成分前的分隔符归为 `NNBSP`。
 
 mod fixed;
 mod menksoft;

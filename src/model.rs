@@ -1,5 +1,4 @@
-//! 传统蒙古文正字法核心引擎：负责 `MNOR` v1 二进制模型解码、规律 + 词表 + LightGBM 混合正字法恢复、
-//! 词典与构词核验（`check`）以及同形容错前缀与格词缀输入预测（`predict`）。
+//! 传统蒙古文正字法引擎：`MNOR` 模型解码、同形码位恢复、词法核验（`check`）与输入预测（`predict`）。
 
 use std::collections::HashMap;
 use std::io::{self, ErrorKind, Read};
@@ -61,7 +60,7 @@ pub enum CheckStatus {
     ValidDictionary,
     ValidStemAndSuffix,
     ValidInflectedRoot,
-    /// 由形态分析器（词干词典 + 词缀语法）确认。
+    /// 形态分析确认。
     ValidMorphology,
     ValidLoanOrProper,
     OrthographicMismatch,
@@ -90,7 +89,7 @@ pub struct WordCheck {
     pub formal_count: u32,
     pub in_dictionary: bool,
     pub homographs: Vec<HomographInfo>,
-    /// 最优形态切分（词干+词缀 id 链），如 `ᠪᠣᠯ+V+ptcp_gsan`。
+    /// 最优形态切分链（如 `ᠪᠣᠯ+V+ptcp_gsan`）。
     pub analysis: Option<String>,
 }
 
@@ -144,7 +143,6 @@ pub struct Engine {
     lgbm_ctx: LgbmEnsemble,
 
     pub(crate) spell_index: std::sync::OnceLock<crate::robust::SpellIndex>,
-    /// 显性词缀语法 + 归纳词干词典，首次使用时构建。
     morph: std::sync::OnceLock<(crate::morph::Grammar, crate::morph::Lexicon)>,
     normalization: std::sync::OnceLock<crate::morph::Normalization>,
     pub(crate) spell_ranker: Option<LgbmEnsemble>,
@@ -194,10 +192,9 @@ impl Engine {
         Self::embedded_with_mode(EngineMode::Hybrid)
     }
 
-    /// 以指定的 [`EngineMode`] 加载内置的压缩模型与拼写候选重排模型。
+    /// 以指定的 [`EngineMode`] 加载内置模型与拼写候选重排模型。
     pub fn embedded_with_mode(mode: EngineMode) -> io::Result<Self> {
         let mut engine = Self::from_gzip_bytes(EMBEDDED_MODEL_GZ, mode)?;
-        // 内置重排模型与当前特征维数不一致时退回启发式打分，不阻断引擎构建
         let _ = engine.load_spell_ranker(EMBEDDED_SPELL_RANKER_GZ);
         Ok(engine)
     }
@@ -500,7 +497,7 @@ impl Engine {
         self.spell_ranker.is_some()
     }
 
-    /// 形态分析器（显性词缀语法 + 归纳词干词典）。
+    /// 获取形态分析器与词干词典。
     pub fn morph(&self) -> &(crate::morph::Grammar, crate::morph::Lexicon) {
         self.morph.get_or_init(|| {
             (
@@ -510,19 +507,19 @@ impl Engine {
         })
     }
 
-    /// 写法归一表（误拼与同形异码 → 正字）。
+    /// 获取写法归一表。
     pub fn normalization(&self) -> &crate::morph::Normalization {
         self.normalization
             .get_or_init(crate::morph::Normalization::embedded)
     }
 
-    /// 词形能否被"已知词干 + 合法词缀链"解释。
+    /// 判断词形是否可分解为词典词干与词缀链。
     pub fn morph_accepts(&self, plain_word: &str) -> bool {
         let (g, lex) = self.morph();
         g.accepts(plain_word, lex)
     }
 
-    /// 最优形态切分的可读描述（词干+词缀 id 链），无合法切分时为 None。
+    /// 返回词形的最优形态切分描述。
     pub fn morph_describe(&self, plain_word: &str) -> Option<String> {
         let (g, lex) = self.morph();
         if g.is_detached_form(plain_word) {
@@ -758,8 +755,7 @@ impl Engine {
         self.is_known_word_or_root_opt(plain_word, true)
     }
 
-    /// 同上；`use_morph=false` 时不用形态分析兜底（拼写阶段的免检判定用它，
-    /// 让词表之外、仅形态上成立的词形仍进入候选重排，由模型权衡是否保留）。
+    /// 判定已知词或词干；`use_morph` 为真时纳入形态分析判定。
     pub(crate) fn is_known_word_or_root_opt(&self, plain_word: &str, use_morph: bool) -> bool {
         if self.canonical_particles.contains_key(plain_word)
             || self.formal_stems.get(plain_word).copied().unwrap_or(0) >= 2
@@ -803,7 +799,6 @@ impl Engine {
                 }
             }
         }
-        // 兜底：显性词缀语法 + 归纳词干词典的完整形态分析
         use_morph && self.morph_accepts(plain_word)
     }
 
@@ -1121,8 +1116,7 @@ impl Engine {
                 if root_len < 3 || !raw_root_chars.iter().copied().any(is_vowel) {
                     continue;
                 }
-                // Poppe §224：以喉音 `ᠭ` 起始的使动与副动词后缀（`-ᠭᠤᠯ/-ᠭᠦᠯ`、`-ᠭᠠᠳ/-ᠭᠡᠳ`、`-ᠭᠠᠷᠠᠢ/-ᠭᠡᠷᠡᠢ`）
-                // 连接在元音、双元音或流音 `ᠯ/ᠷ` 结尾的动词词根之后。
+                // 以喉音 `ᠭ` 起始的使动与副动词后缀连接在元音、双元音或流音 `ᠯ/ᠷ` 词根之后。
                 if suf_cand.starts_with('ᠭ')
                     && matches!(suf_cand, "ᠭᠤᠯ" | "ᠭᠦᠯ" | "ᠭᠠᠳ" | "ᠭᠡᠳ" | "ᠭᠠᠷᠠᠢ" | "ᠭᠡᠷᠡᠢ")
                 {
@@ -1808,7 +1802,7 @@ impl Engine {
         self.correct_text_with_options(text, glyph_mode, true)
     }
 
-    /// 同时执行同形码位恢复与格附加成分音变校对（Poppe §§281–309）。
+    /// 同时执行同形码位恢复与格附加成分音变校对。
     pub fn correct_grammar(&self, text: &str) -> String {
         self.correct_text_with_options(text, false, false).0
     }
