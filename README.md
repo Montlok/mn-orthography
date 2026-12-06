@@ -2,22 +2,16 @@
 
 传统蒙古文（Hudum）文本修复、正字法规范化、词法核验与输入预测工具。单文件二进制已内嵌词表、UTN #57 字形规则与树模型参数（合计约 `3.4 MB`），编译后直接运行。
 
-```text
-原始文本（蒙科立 PUA / MW Unicode / OCR 输出 / 键盘输入）
-  │
-  ▼  mn-orthography fix
-  1. 编码转换   蒙科立 PUA 映射为蒙古文 Unicode
-  2. 字符清理   滤除蒙古文前后的 ZWSP、BOM、软连字符等传输控制符
-  3. 分隔规范   附加成分前归为 NNBSP，词尾分写元音前归为 MVS，切分粘连格后缀
-  4. 控制精简   经 UTN #57 字形比对删减多余的 ZWJ / ZWNJ / MVS
-  5. 同形恢复   恢复 o/u、ö/ü、a/e、t/d、q/g、i/y 的标准码位
-  6. 拼写纠错   生成编辑距离 1 的候选词并由 LightGBM 结合语境重排
-  │
-  ▼
-GB/T 25914-2023 标准蒙古文 Unicode
-```
-
 传统蒙古文词中与词尾存在多组同形字母（圆唇元音 `ᠣ o / ᠤ u`、`ᠥ ö / ᠦ ü`，齿龈塞音 `ᠲ t / ᠳ d`，小舌与软腭音 `ᠬ q / ᠭ g`，半元音与元音 `ᠶ y / ᠢ i`），历史电子文本还常带有蒙科立私有区字形码、混用的附加成分分隔符与传输控制符。本项目将 [mongol-norm](https://github.com/Satsrag/mongol-norm)（MIT）的 UTN #57 字形引擎与 [mn-encoding](https://github.com/Montlok/mn-encoding) 的编码转换源码并入 `norm` 与 `encoding` 模块，配合音系形态规则、词表索引和 GBDT 模型完成处理。
+
+`mn-orthography fix` 按以下六步将蒙科立 PUA、MW Unicode、OCR 输出或键盘输入统一为 GB/T 25914-2023 蒙古文 Unicode：
+
+1. **编码转换**：将蒙科立 PUA 字形码映射为蒙古文 Unicode。
+2. **字符清理**：过滤蒙古文前后的 `ZWSP`、`BOM`、软连字符等传输控制符。
+3. **分隔规范**：附加成分前归为 `NNBSP`，词尾分写元音前归为 `MVS`，切分粘连格后缀。
+4. **控制精简**：经 UTN #57 字形比对删减多余的 `ZWJ`、`ZWNJ`、`MVS`。
+5. **同形恢复**：恢复 `o/u`、`ö/ü`、`a/e`、`t/d`、`q/g`、`i/y` 的标准码位。
+6. **拼写纠错**：生成编辑距离 1 的候选词并由 LightGBM 结合语境重排。
 
 ## 编译与安装
 
@@ -39,15 +33,15 @@ cargo install --path .
 | `check` | 词干与附加成分切分、阴阳和谐检查、词表频次查询与同形词诊断 |
 | `predict` | 同形容错词干前缀补全、格附加成分补全与语境下词预测 |
 | `translit` | 蒙古文码位与可见拉丁转写互查（`MVS` 记 `-`，`NNBSP` 记 `_`，`FVS1..4` 记 `¹²³⁴`） |
-| `classes` · `standardize` | 统计语料圆唇元音等价类标准写法表，批量正则化 JSONL 并输出 `SHA256SUMS` |
-| `std-rate` · `ocr-rate` · `lexnorm` | 标准表同形异码率、整页 OCR 对齐评测、MultiLexNorm 序列评分 |
+| `classes` / `standardize` | 统计语料圆唇元音等价类标准写法表，批量正则化 JSONL 并输出 `SHA256SUMS` |
+| `std-rate` / `ocr-rate` / `lexnorm` | 标准表同形异码率、整页 OCR 对齐评测、MultiLexNorm 序列评分 |
 
 ### 1. 文本修复（`fix`）
 
 ```bash
 # 同时处理零宽字符、空格分写后缀、MVS 连写后缀、同形混码与漏字母
 printf 'ᠮᠤᠩᠭᠤᠯ\u200b ᠤᠨ ᠪᠢᠴᠢᠭ\u180eᠢᠶᠡᠷ ᠮᠣᠩᠣᠯ\n' | mn-orthography fix
-# 输出：ᠮᠣᠩᠭᠣᠯ ᠤᠨ ᠪᠢᠴᠢᠭ ᠢᠶᠡᠷ ᠮᠣᠩᠭᠣᠯ
+# 输出（ᠤᠨ 与 ᠢᠶᠡᠷ 前均为 NNBSP U+202F）：ᠮᠣᠩᠭᠣᠯ ᠤᠨ ᠪᠢᠴᠢᠭ ᠢᠶᠡᠷ ᠮᠣᠩᠭᠣᠯ
 
 # 自动识别并转换蒙科立 PUA 输入
 mn-orthography fix -t "$(mn-orthography encode --to menksoft -t 'ᠮᠣᠩᠭᠣᠯ ᠬᠡᠯᠡ')"
@@ -55,25 +49,51 @@ mn-orthography fix -t "$(mn-orthography encode --to menksoft -t 'ᠮᠣᠩᠭᠣ
 
 # 查看各步修改明细与拼写候选概率
 mn-orthography fix --detailed -t 'ᠮᠣᠩᠣᠯ'
-# {"text":"ᠮᠣᠩᠭᠣᠯ","input_encoding":"unicode",
-#  "edits":[{"stage":"spelling","before":"ᠮᠣᠩᠣᠯ","after":"ᠮᠣᠩᠭᠣᠯ","detail":"spelling(cost=1.0)","confidence":0.98}],
-#  "suggestions":[{"raw":"ᠮᠣᠩᠣᠯ","latin_raw":"moŋol","applied":true,
-#                  "candidates":[{"word":"ᠮᠣᠩᠭᠣᠯ","latin":"moŋgol","cost":1.0,"probability":0.98}, ...]}]}
 
 # 批处理 JSONL 指定字段（加 --detailed 时额外写入 fix 字段）
 mn-orthography fix -i corpus.jsonl -o fixed.jsonl --field text
+```
+
+`--detailed` 输出结构示例：
+
+```json
+{
+  "text": "ᠮᠣᠩᠭᠣᠯ",
+  "input_encoding": "unicode",
+  "edits": [
+    {
+      "stage": "spelling",
+      "before": "ᠮᠣᠩᠣᠯ",
+      "after": "ᠮᠣᠩᠭᠣᠯ",
+      "detail": "spelling(cost=1.0)",
+      "confidence": 0.98
+    }
+  ],
+  "suggestions": [
+    {
+      "raw": "ᠮᠣᠩᠣᠯ",
+      "latin_raw": "moŋol",
+      "applied": true,
+      "candidates": [
+        { "word": "ᠮᠣᠩᠭᠣᠯ", "latin": "moŋgol", "cost": 1.0, "probability": 0.98 }
+      ]
+    }
+  ]
+}
 ```
 
 常用参数：
 
 | 参数 | 默认值 | 说明 |
 |---|---|---|
-| `--separators standard\|keep` | `standard` | `standard` 按 GB/T 25914-2023 统一 `NNBSP`/`MVS`；`keep` 保留输入原有的分隔符码位 |
-| `--spelling auto\|suggest\|off` | `auto` | `auto` 自动替换达到置信度阈值的候选；`suggest` 保留原词并列出候选；`off` 仅运行前五步 |
+| `--separators` | `standard` | 可选 `standard`（按 GB/T 25914-2023 统一 `NNBSP` / `MVS`）或 `keep`（保留原码位） |
+| `--spelling` | `auto` | 可选 `auto`（自动替换高置信候选）、`suggest`（保留原词并列出候选）或 `off`（仅运行前五步） |
 | `--min-confidence` | `0.8` | 拼写自动替换的后验概率阈值 |
 | `--keep-prior` | `3.0` | 启发式打分中原词保留项的对数先验权重 |
-| `--keep-encoding` · `--keep-invisible` · `--keep-lookalike` | — | 按需保留输入原有的编码、控制符或同形码位 |
-| `--grammar` · `--glyph` · `--mode` | — | 同 `correct` 子命令 |
+| `--keep-encoding` | — | 保留输入原有的蒙科立 PUA 编码 |
+| `--keep-invisible` | — | 保留输入原有的传输与字形控制符 |
+| `--keep-lookalike` | — | 保留输入原有的同形码位 |
+| `--grammar` / `--glyph` / `--mode` | — | 同 `correct` 子命令 |
 
 处理键盘输入、OCR 结果或网页抓取文本时可直接用默认参数；整理文献语料并希望保持原文用词时传 `--spelling off`。
 
@@ -81,9 +101,9 @@ mn-orthography fix -i corpus.jsonl -o fixed.jsonl --field text
 
 ```bash
 mn-orthography encode --detect -t "$TEXT"          # 输出 unicode / menksoft / mixed
-mn-orthography encode --to unicode  < pua.txt      # 蒙科立 PUA → 蒙古文 Unicode
+mn-orthography encode --to unicode  < pua.txt      # 蒙科立 PUA -> 蒙古文 Unicode
 mn-orthography encode --to nominal  < in.txt       # 输出去除显现层 FVS 的名义 Unicode
-mn-orthography encode --to menksoft < in.txt       # 蒙古文 Unicode → 蒙科立 PUA
+mn-orthography encode --to menksoft < in.txt       # 蒙古文 Unicode -> 蒙科立 PUA
 ```
 
 ### 3. 同形正字法恢复（`correct`）
@@ -95,12 +115,11 @@ mn-orthography correct --text "ᠮᠣᠩᠭᠤᠯ ᠦᠨ ᠪᠢᠴᠢᠪᠥᠷ
 
 # 输出修改位置、同形类别与判定来源
 mn-orthography correct --text "ᠦᠯᠡᠳᠡᠭᠰᠡᠨ ᠪᠣᠢ᠃" --detailed
-# {"text":"ᠦᠯᠡᠳᠡᠭᠰᠡᠨ ᠪᠤᠢ᠃","edits":[{"token_index":1,"before":"ᠪᠣᠢ᠃","after":"ᠪᠤᠢ᠃","kinds":["ou"],"source":"lexicon"}]}
 
 # 同步规范格附加成分变体（gajar_du -> gajar_tu，ündüsün_un -> ündüsün_ü）
 mn-orthography correct --text "ᠭᠠᠵᠠᠷ ᠳᠤ ᠦᠨᠳᠦᠰᠦᠨ ᠤᠨ" --grammar
 
-# 批处理 JSONL 文件（可选 --mode hybrid|laws|lgbm）
+# 批处理 JSONL 文件（--mode 可选 hybrid / laws / lgbm）
 mn-orthography correct --input corpus.jsonl --field text --out normalized.jsonl
 ```
 
@@ -206,7 +225,7 @@ assert!(shaper.same_shape("ᠮᠣᠩᠭᠣᠯ", "ᠮᠤᠩᠭᠤᠯ").unwrap());
 - `rules`：音系与构词规则（Poppe §§32–34, §§224, §§281–309），涵盖 17 类附加成分的词干末音变体推导、半元音 `ᠶ` / 元音 `ᠢ` 位置分布与词干圆唇和谐。
 - `model`：前缀压缩词表（`178,576` 词条）、西里尔词头交叉核实整词（`37,079` 条）与动词词根（`15,908` 条），支持派生与屈折复合词的后缀剥离回查。
 - `lgbm`：树模型推理器，承载三组 GBDT：`lgbm_oov`（`350` 棵树，`28` 维音位与词缀特征）、`lgbm_ctx`（`220` 棵树，`14` 维双侧词干共现与标点特征）以及 `spell_ranker`（`2,000` 棵树，`20` 维编辑代价、频次与双侧语境特征）。
-- `robust`：`fix` 流水线实现，后四步循环执行至输出收敛，满足 `fix(fix(x)) = fix(x)`。
+- `robust`：`fix` 流水线实现，后四步循环执行至输出收敛，满足 `fix(fix(x)) == fix(x)`。
 
 ## 评测结果
 
@@ -216,7 +235,7 @@ assert!(shaper.same_shape("ᠮᠣᠩᠭᠣᠯ", "ᠮᠤᠩᠭᠤᠯ").unwrap());
 
 在 GB/T 25914-2023 标准验证词表（EAC，`972` 词）与留出评测集（`1,973` 句）上检验 `correct` 的三项性质：
 
-| 数据集 | 规模 | 字符等长率 | UTN #57 字形一致率 | 幂等率 $f(f(x))=f(x)$ |
+| 数据集 | 规模 | 字符等长率 | UTN #57 字形一致率 | 幂等率 `f(f(x)) == f(x)` |
 |---|---:|---:|---:|---:|
 | GB/T 25914-2023 EAC 词表 | 972 词 | 100.00% | 100.00% | 100.00% |
 | `dev` | 595 句 | 100.00% | 100.00% | 100.00% |
@@ -224,9 +243,9 @@ assert!(shaper.same_shape("ᠮᠣᠩᠭᠣᠯ", "ᠮᠤᠩᠭᠤᠯ").unwrap());
 
 ### 2. MultiLexNorm 同形异码恢复
 
-按 MultiLexNorm（W-NUT 2021）指标评测：$\mathrm{ERR} = (\mathrm{TP} - \mathrm{FP}) / (\mathrm{TP} + \mathrm{FN})$，精确率加权 $F_{0.5}$（$\beta = 0.5$），同字异码率按每百个蒙古文字母统计。`test` 全集 `1,378` 句（`23,101` 词元）耗时 `0.62 s`：
+按 MultiLexNorm（W-NUT 2021）指标评测：`ERR = (TP - FP) / (TP + FN)`，精确率加权 `F0.5`（`beta = 0.5`），同字异码率按每百个蒙古文字母统计。`test` 全集 `1,378` 句（`23,101` 词元）耗时 `0.62 s`：
 
-| 划分 | 模式 | Synthetic ERR | Synthetic P | Synthetic R | Synthetic F0.5 | Synthetic 同字异码率 | OCR F0.5 | 全集 Recall |
+| 划分 | 模式 | Syn ERR | Syn P | Syn R | Syn F0.5 | Syn 异码率 | OCR F0.5 | 全集 R |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | `dev` | `raw` | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 1.1550 | 0.0000 | 0.0000 |
 | `dev` | `table` | 0.4845 | 1.0000 | 0.4845 | 0.8246 | 0.0693 | 0.5932 | 0.4549 |
@@ -250,20 +269,30 @@ assert!(shaper.same_shape("ᠮᠣᠩᠭᠣᠯ", "ᠮᠤᠩᠭᠤᠯ").unwrap());
 
 ### 4. 多类噪声文本修复（`mn_noisy_v1`）
 
-取 `mn_lookalike_v1` 中全句标注齐全的样本（`dev` 229 句、`test` 570 句，附加成分前统一为 `NNBSP`），为每句生成 7 种测试变体：`clean` 标准参考句、`lookalike` 语料原始同形码位、`invisible` 词内插入传输控制符、`separator` 替换或粘连附加成分分隔符、`encoding` 整句转为蒙科立 PUA、`typo` 注入 1–2 处字形相近的拼写扰动、`mixed` 组合噪声。表中每格为**整句一致率 / 字符编辑距离消减率**（$1 - d(\hat y, y)/d(x, y)$），`test` 共 `3,990` 句单核总耗时 `1.9 s`：
+取 `mn_lookalike_v1` 中全句标注齐全的样本（`dev` 229 句、`test` 570 句，附加成分前统一为 `NNBSP`），为每句生成 7 种测试变体：`clean` 标准参考句、`lookalike` 语料原始同形码位、`invisible` 词内插入传输控制符、`separator` 替换或粘连附加成分分隔符、`encoding` 整句转为蒙科立 PUA、`typo` 注入 1–2 处字形相近的拼写扰动、`mixed` 组合噪声。`test` 共 `3,990` 句单核总耗时 `1.9 s`。
 
-| 系统（`test`） | clean | lookalike | invisible | separator | encoding | typo | mixed |
+整句一致率（`test`，570 句 × 7 类）：
+
+| 系统 | clean | lookalike | invisible | separator | encoding | typo | mixed |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 原始输入 | 100.0% | 84.0% / +0.0% | 0.0% / +0.0% | 15.3% / +0.0% | 0.0% / +0.0% | 0.0% / +0.0% | 0.0% / +0.0% |
-| `correct` | 99.5% | 96.7% / +88.2% | 0.0% / -0.2% | 15.3% / -2.3% | 0.0% / +0.0% | 1.6% / -0.9% | 0.0% / +2.6% |
-| `fix --spelling off` | 95.3% | 92.6% / +65.0% | 92.6% / +94.2% | 74.9% / +82.5% | 29.8% / +97.1% | 1.6% / -7.5% | 1.4% / +64.1% |
-| **`fix`（默认）** | 88.2% | 85.8% / +24.6% | 86.0% / +87.0% | 69.7% / +76.4% | 27.0% / +96.9% | 25.6% / +23.2% | 21.4% / +72.7% |
+| 原始输入 | 100.0% | 84.0% | 0.0% | 15.3% | 0.0% | 0.0% | 0.0% |
+| `correct` | 99.5% | 96.7% | 0.0% | 15.3% | 0.0% | 1.6% | 0.0% |
+| `fix --spelling off` | 95.3% | 92.6% | 92.6% | 74.9% | 29.8% | 1.6% | 1.4% |
+| **`fix`（默认）** | 88.2% | 85.8% | 86.0% | 69.7% | 27.0% | 25.6% | 21.4% |
+
+字符编辑距离消减率 `1 - edit_dist(pred, gold) / edit_dist(input, gold)`（`test`）：
+
+| 系统 | lookalike | invisible | separator | encoding | typo | mixed |
+|---|---:|---:|---:|---:|---:|---:|
+| `correct` | +88.2% | -0.2% | -2.3% | +0.0% | -0.9% | +2.6% |
+| `fix --spelling off` | +65.0% | +94.2% | +82.5% | +97.1% | -7.5% | +64.1% |
+| **`fix`（默认）** | +24.6% | +87.0% | +76.4% | +96.9% | +23.2% | +72.7% |
 
 补充说明：
 
 - `encoding` 列的字符级恢复率达 `97.1%`；整句一致率较低源于蒙科立字形码自身合并了部分名义序列（例如双齿字形同时对应 `ᠶᠢ` 与 `ᠢ`，且省去了附加成分上的显式 `FVS`）。
 - `spell_ranker` 在留出验证集上的候选首项命中率为 `92.6%`（启发式基线为 `83.0%`），候选生成目前覆盖单次字符编辑。
-- `clean` 列的参考句保留了源出版物中的少量原发拼写瑕疵；人工核查 `dev` 集全部 23 处差异中，16 处属于修正了源文本既有笔误（如 `mongul→moŋgol`、`dabuun→tabun`、`qenjiqür→qemjigür`）。
+- `clean` 列的参考句保留了源出版物中的少量原发拼写瑕疵；人工核查 `dev` 集全部 23 处差异中，16 处属于修正了源文本既有笔误（如 `mongul -> moŋgol`、`dabuun -> tabun`、`qenjiqür -> qemjigür`）。
 
 ## 模型重训与测试
 
