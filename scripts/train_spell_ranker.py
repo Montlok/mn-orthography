@@ -72,7 +72,27 @@ def overlaps(text, win):
     return any(flat[p : p + WINDOW] in win for p in range(0, len(flat) - WINDOW + 1, 10))
 
 
+REAL_PAIRS: dict[str, list[str]] = {}
+
+
+def load_pairs(path):
+    """读取真实异写对（异写、正字），按正字索引；训练时把句中的正字替换成其真实异写。"""
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            p = line.rstrip("\n").split("\t")
+            if len(p) >= 2 and p[0] and p[1]:
+                REAL_PAIRS.setdefault(p[1], []).append(p[0])
+
+
 def corrupt(rng, word):
+    # 有真实异写记录的词优先用真实错误，其余退回合成噪声
+    core = word.split(NNBSP)[0]
+    if core in REAL_PAIRS and rng.random() < 0.8:
+        return rng.choice(REAL_PAIRS[core]) + word[len(core):]
+    return corrupt_synthetic(rng, word)
+
+
+def corrupt_synthetic(rng, word):
     """对蒙古文核心串注入一次可见编辑（替换/删除/插入/换位/粘连）。"""
     letters = [i for i, c in enumerate(word) if "\u1820" <= c <= "\u1842"]
     if len(letters) < 3:
@@ -179,12 +199,16 @@ def main():
     ap.add_argument("--holdout-jsonl", type=Path, nargs="*", default=[])
     ap.add_argument("--max-docs", type=int, default=6000)
     ap.add_argument("--noise-rate", type=float, default=0.12)
+    ap.add_argument("--pairs", type=Path, help="真实异写对 TSV（异写\t正字），优先作为噪声来源")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--bin", default="target/release/mn-orthography")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
 
     rng = random.Random(a.seed)
+    if a.pairs:
+        load_pairs(a.pairs)
+        print(f"real pairs for {len(REAL_PAIRS)} canonical forms", file=sys.stderr)
     win = build_exclusion(a.holdout_jsonl)
     docs, skipped = [], 0
     with open(a.corpus, encoding="utf-8") as f:

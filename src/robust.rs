@@ -1189,7 +1189,19 @@ impl Engine {
         if self.norm_lookup(core).is_some() {
             return true;
         }
-        !self.is_confirmed_for_spelling(core)
+        if !self.is_confirmed_for_spelling(core) {
+            return true;
+        }
+        // 词表虽见过、但形态分析不通过且元音阴阳混杂的词形（语料里高频的错写），仍进入拼写阶段
+        let ns = Self::stem_plain(core);
+        !has_loan_letter(&ns) && Self::mixed_harmony(&ns) && !self.morph_accepts(&ns)
+    }
+
+    /// 词内同时含阳性与阴性定类元音。
+    fn mixed_harmony(plain: &str) -> bool {
+        let back = plain.chars().any(|c| matches!(c, 'ᠠ' | 'ᠣ' | 'ᠤ'));
+        let front = plain.chars().any(|c| matches!(c, 'ᠡ' | 'ᠥ' | 'ᠦ'));
+        back && front
     }
 
     fn fix_spelling(
