@@ -1,13 +1,13 @@
-//! 传统蒙古文编码检测、蒙科立（Menksoft）PUA 双向转换与 Unicode 清理（并入自 mn-encoding）。
+//! 传统蒙古文编码检测、蒙科立（Menksoft）PUA 双向转换与 Unicode 清理（并入自 `mn-encoding`）。
 //!
 //! 支持的编码形态：
 //! - 蒙科立 PUA 显现字形编码（`U+E234..=U+E34F`）；
 //! - 标准蒙古文 Unicode（`U+1800..=U+18AF`，含 `FVS1..FVS4` 与 `MVS U+180E`）；
-//! - MW 惯例 Unicode 文本流（`NNBSP` 附加成分间隔与零宽格式控制符）；
+//! - MW 惯例 Unicode 文本流（附加成分间隔与传输格式控制符）；
 //! - 名义蒙古文 Unicode（基础字符序列，保留 `MVS`）。
 //!
 //! 本模块输出沿用蒙科立惯例，以 `MVS` 表示附加成分连接；
-//! [`crate::robust`] 在其后按 GB/T 25914—2023 将附加成分前的分隔符恢复为 `NNBSP`。
+//! [`crate::robust`] 在其后按 GB/T 25914-2023 将附加成分前的分隔符归为 `NNBSP`。
 
 mod fixed;
 mod menksoft;
@@ -95,10 +95,7 @@ pub fn convert_menksoft_to_unicode(input: &str) -> String {
         if menksoft::is_space(codepoint) {
             word.push(codepoint);
         } else if !mongol::is_zero_width_noise(codepoint) {
-            // Mirror `clean_mw_unicode`: drop transport/control zero-width
-            // noise (U+200B/200C/200D/2060/FEFF) so mixed Menksoft+Unicode
-            // input is cleaned the same way pure-Unicode input is. FVS is
-            // preserved (it carries glyph-shaping meaning).
+            // 与纯 Unicode 路径一致：过滤传输控制符（U+200B/200C/200D/2060/FEFF），保留承载字形语义的 FVS。
             output.push(normalize_non_menksoft_codepoint(codepoint));
         }
     }
@@ -155,12 +152,11 @@ fn append_menksoft_variant(output: &mut Vec<u32>, word: &[u32], index: usize, cp
     let word_len = word.iter().filter(|&&c| !menksoft::is_space(c)).count();
 
     match cp {
-        // Contextual MVS + A/E presentation glyphs.
+        // 词尾分写 MVS + A/E 字形码。
         0xE26A if menksoft::is_letter(above) => push_all(output, &[mongol::MVS, mongol::A]),
         0xE274 if menksoft::is_letter(above) => push_all(output, &[mongol::MVS, mongol::E]),
 
-        // Straight medial YA is dropped in vowel + YI diphthongs; otherwise it
-        // carries FVS1.
+        // 元音 + YI 双元音中的词中直齿 YA 由后续双齿 I 合并表示；其余位置附带 FVS1。
         0xE321 if menksoft::is_vowel(above) && menksoft::is_long_tooth_i(below) => true,
         0xE321 => push_all(output, &[mongol::YA, mongol::FVS1]),
         0xE27E | 0xE27F if menksoft::is_i(above) => true,
@@ -168,8 +164,7 @@ fn append_menksoft_variant(output: &mut Vec<u32>, word: &[u32], index: usize, cp
             push_all(output, &[mongol::I, mongol::FVS3])
         }
 
-        // Common final or medial variation selectors from GB/T presentation
-        // glyphs.
+        // GB/T 显现字形对应的词中与词尾自由变体选择符。
         0xE286 | 0xE288 => push_all(output, &[mongol::O, mongol::FVS1]),
         0xE285 if word_len == 2 => push_all(output, &[mongol::O, mongol::FVS2]),
         0xE28D if word_len == 2 => push_all(output, &[mongol::U, mongol::FVS2]),
@@ -177,7 +172,7 @@ fn append_menksoft_variant(output: &mut Vec<u32>, word: &[u32], index: usize, cp
         0xE2A3 if word_len == 2 => push_all(output, &[mongol::UE, mongol::FVS3]),
         0xE2A8 => push_all(output, &[mongol::UE, mongol::FVS2]),
 
-        // Dotted D/G/N variants that the nominal table intentionally flattens.
+        // 带点 D/G/N 字形码对应的 FVS 序列。
         0xE310 if matches!(below, 0xE2A8 | 0xE2A9) => push_all(output, &[mongol::DA, mongol::FVS1]),
         0xE312 => push_all(output, &[mongol::DA, mongol::FVS1]),
         0xE313 if menksoft::is_consonant(below) => push_all(output, &[mongol::DA, mongol::FVS1]),
@@ -293,9 +288,7 @@ mod tests {
 
     #[test]
     fn cleans_zero_width_noise_in_menksoft_pipeline() {
-        // Regression: the Menksoft/mixed conversion path must strip the same
-        // transport zero-width noise (U+FEFF/200B/200C/200D/2060) that the
-        // pure-Unicode path drops, instead of leaking it into the output.
+        // 蒙科立与混合转换路径同步过滤传输控制符（U+FEFF/200B/200C/200D/2060）。
         assert_eq!(
             normalize_to_unicode("\u{FEFF}\u{E2C1}\u{E27F}\u{E317}\u{E27E}\u{E2E8}\u{2060}"),
             "\u{182A}\u{1822}\u{1834}\u{1822}\u{182D}"

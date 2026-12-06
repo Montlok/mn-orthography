@@ -1,4 +1,4 @@
-//! 鲁棒修复流水线（`fix`）与编码转换回归测试。
+//! 文本修复流水线（`fix`）与编码转换回归测试。
 
 use mn_orthography::encoding::{self, Encoding};
 use mn_orthography::robust::{FixOptions, FixStage, SeparatorPolicy, SpellMode};

@@ -25,14 +25,14 @@ use mn_orthography::translit::tr;
 #[command(
     name = "mn-orthography",
     version,
-    about = "传统蒙古文（Hudum）正字法恢复、词典与构词核验、输入预测及评测命令行工具"
+    about = "传统蒙古文（Hudum）文本修复、正字法规范化、词法核验与输入预测工具"
 )]
 struct Cli {
-    /// 指定自定义 MNOR 压缩模型路径（默认加载内置模型）。
+    /// 指定自定义 MNOR 压缩模型路径（默认使用内置模型）。
     #[arg(long, global = true)]
     model: Option<PathBuf>,
 
-    /// 指定自定义拼写候选重排模型路径（`MNSR` 格式，默认加载内置模型）。
+    /// 指定自定义拼写候选重排模型路径（`MNSR` 格式，默认使用内置模型）。
     #[arg(long, global = true)]
     spell_ranker: Option<PathBuf>,
 
@@ -42,17 +42,17 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Commands {
-    /// 对输入文本、标准输入流或 JSONL 文件执行正字法规范化。
+    /// 对文本、标准输入或 JSONL 文件执行保持字形一致的正字法恢复。
     Correct {
-        /// 直接传入待处理的蒙古文字符串（缺省时读取标准输入）。
+        /// 直接传入蒙古文字符串（留空时从标准输入读取）。
         #[arg(short, long)]
         text: Option<String>,
 
-        /// 待处理的 JSONL 输入文件路径（改写 `--field` 指定字段）。
+        /// 待处理的 JSONL 文件路径（读写 `--field` 指定字段）。
         #[arg(short, long)]
         input: Option<PathBuf>,
 
-        /// 输出文件路径（缺省时输出至标准输出）。
+        /// 输出文件路径（留空时写至标准输出）。
         #[arg(short, long)]
         out: Option<PathBuf>,
 
@@ -60,30 +60,30 @@ enum Commands {
         #[arg(long, default_value = "text")]
         field: String,
 
-        /// 选择正字法推理架构模式。
+        /// 选择正字法推理模式。
         #[arg(long, value_enum, default_value_t = EngineMode::Hybrid)]
         mode: EngineMode,
 
-        /// 同时规范可见的格附加成分音变形式（如 `ᠭᠠᠵᠠᠷ ᠳᠤ -> ᠭᠠᠵᠠᠷ ᠲᠤ`、`ᠦᠨᠳᠦᠰᠦᠨ ᠤᠨ -> ᠦᠨᠳᠦᠰᠦᠨ ᠦ`）。
+        /// 同步规范可见的格附加成分音变形式（如 `ᠭᠠᠵᠠᠷ ᠳᠤ -> ᠭᠠᠵᠠᠷ ᠲᠤ`、`ᠦᠨᠳᠦᠰᠦᠨ ᠤᠨ -> ᠦᠨᠳᠦᠰᠦᠨ ᠦ`）。
         #[arg(long)]
         grammar: bool,
 
-        /// 输出逐词修改位置、同形类别与规则来源的 JSON 明细。
+        /// 输出逐词修改位置、同形类别与判定来源的 JSON 明细。
         #[arg(long)]
         detailed: bool,
     },
 
-    /// 一站式修复：编码转换、零宽杂质清理、附加成分分隔符规范、冗余控制符删除、同形码位恢复与拼写纠错。
+    /// 文本修复：编码转换、控制符清理、附加成分分隔符统一、同形码位恢复与拼写纠错。
     Fix {
-        /// 直接传入待修复的文本（缺省时逐行读取标准输入）。
+        /// 直接传入文本（留空时按行从标准输入读取）。
         #[arg(short, long)]
         text: Option<String>,
 
-        /// 待处理的 JSONL 输入文件路径（改写 `--field` 指定字段）。
+        /// 待处理的 JSONL 文件路径（读写 `--field` 指定字段）。
         #[arg(short, long)]
         input: Option<PathBuf>,
 
-        /// 输出文件路径（缺省时输出至标准输出）。
+        /// 输出文件路径（留空时写至标准输出）。
         #[arg(short, long)]
         out: Option<PathBuf>,
 
@@ -91,27 +91,27 @@ enum Commands {
         #[arg(long, default_value = "text")]
         field: String,
 
-        /// 选择正字法推理架构模式。
+        /// 选择正字法推理模式。
         #[arg(long, value_enum, default_value_t = EngineMode::Hybrid)]
         mode: EngineMode,
 
-        /// 附加成分分隔符策略：`standard` 按 GB/T 25914—2023 统一为 NNBSP/MVS，`keep` 保留原码位。
+        /// 附加成分分隔符策略：`standard` 按 GB/T 25914-2023 统一为 NNBSP/MVS，`keep` 保留原码位。
         #[arg(long, value_enum, default_value_t = SeparatorArg::Standard)]
         separators: SeparatorArg,
 
-        /// 拼写纠错模式：`auto` 自动替换高置信候选，`suggest` 仅输出建议，`off` 关闭。
+        /// 拼写纠错模式：`auto` 自动替换高置信候选，`suggest` 保留原词并列出建议，`off` 关闭。
         #[arg(long, value_enum, default_value_t = SpellArg::Auto)]
         spelling: SpellArg,
 
-        /// 拼写自动替换的最小置信度（0–1）。
+        /// 拼写自动替换的后验概率阈值（0–1）。
         #[arg(long, default_value_t = 0.80)]
         min_confidence: f64,
 
-        /// “原词正确”假设的先验对数分，数值越大拼写纠错越保守。
+        /// 启发式打分中原词保留项的对数先验权重，数值越大越倾向保留原词。
         #[arg(long, default_value_t = mn_orthography::robust::DEFAULT_KEEP_PRIOR)]
         keep_prior: f64,
 
-        /// 同时规范可见的格附加成分音变形式。
+        /// 同步规范可见的格附加成分音变形式。
         #[arg(long)]
         grammar: bool,
 
@@ -119,34 +119,34 @@ enum Commands {
         #[arg(long)]
         glyph: bool,
 
-        /// 保留蒙科立 PUA 编码（跳过编码转换）。
+        /// 保留输入原有的蒙科立 PUA 编码。
         #[arg(long)]
         keep_encoding: bool,
 
-        /// 保留零宽字符与控制符（跳过不可见字符清理）。
+        /// 保留输入原有的传输与字形控制符。
         #[arg(long)]
         keep_invisible: bool,
 
-        /// 跳过同形码位恢复。
+        /// 保留输入原有的同形码位。
         #[arg(long)]
         keep_lookalike: bool,
 
-        /// 输出包含逐级修改记录与拼写候选的 JSON 报告。
+        /// 输出包含逐级修改记录与拼写候选概率的 JSON 报告。
         #[arg(long)]
         detailed: bool,
     },
 
-    /// 编码检测与转换：蒙科立 PUA、MW 惯例 Unicode、名义 Unicode 之间互转。
+    /// 编码检测与转换：蒙科立 PUA、MW 惯例 Unicode、名义 Unicode 互转。
     Encode {
-        /// 待转换的文本（缺省时逐行读取标准输入）。
+        /// 待转换的文本（留空时按行从标准输入读取）。
         #[arg(short, long)]
         text: Option<String>,
 
-        /// 目标形态。
+        /// 目标编码形态。
         #[arg(long, value_enum, default_value_t = EncodeTarget::Unicode)]
         to: EncodeTarget,
 
-        /// 仅输出检测到的编码形态（`unicode` / `menksoft` / `mixed`）。
+        /// 仅输出检测到的编码名称（`unicode` / `menksoft` / `mixed`）。
         #[arg(long)]
         detect: bool,
     },
@@ -158,25 +158,25 @@ enum Commands {
         #[arg(short, long)]
         input: PathBuf,
 
-        /// 输出 TSV 路径（列：组号、标签、是否原词、特征…）。
+        /// 输出 TSV 路径（列：组号、标签、原词标记、特征）。
         #[arg(short, long)]
         out: PathBuf,
     },
 
-    /// 对文本执行词干/词缀切分、阴阳和谐核验与视觉同形词诊断。
+    /// 对文本执行词干/后缀切分、阴阳和谐检查与同形词诊断。
     Check {
-        /// 待核验的蒙古文字符串（缺省时读取标准输入）。
+        /// 待核验的蒙古文字符串（留空时从标准输入读取）。
         #[arg(short, long)]
         text: Option<String>,
 
-        /// 筛选存在正字法差异或待登录词干的词条。
+        /// 仅输出存在正字法差异或词干待登录的词条。
         #[arg(long)]
         issues_only: bool,
     },
 
     /// 生成同形容错词干补全、和谐格词缀补全与语境下词预测。
     Predict {
-        /// 当前正在输入的蒙古文前缀（可包含尾随 MVS/NNBSP，结合 `--context` 时可为空串）。
+        /// 当前输入的蒙古文前缀（可带尾随 MVS/NNBSP，配合 `--context` 时可为空串）。
         #[arg(short, long, default_value = "")]
         prefix: String,
 
@@ -189,9 +189,9 @@ enum Commands {
         top_k: usize,
     },
 
-    /// 将传统蒙古文码位转换为可区分同形字母的拉丁转写表示。
+    /// 将传统蒙古文码位转换为可区分同形字母的可见拉丁转写。
     Translit {
-        /// 待转写的文本字符串（缺省时读取标准输入）。
+        /// 待转写的文本字符串（留空时从标准输入读取）。
         #[arg(short, long)]
         text: Option<String>,
     },

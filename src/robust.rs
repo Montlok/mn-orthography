@@ -1,18 +1,18 @@
-//! 鲁棒文本修复流水线（`fix`）。
+//! 文本修复流水线（`fix`）。
 //!
-//! 输入任意来源的传统蒙古文文本，按以下顺序逐级修复：
+//! 对传统蒙古文输入依次执行六步修复：
 //! 1. **编码**：识别蒙科立 PUA 字形编码并转换为蒙古文 Unicode；
-//! 2. **零宽杂质**：清理蒙古文词内及词边的 `ZWSP`、`BOM`、`WJ`、软连字符、方向标记等传输噪声；
-//! 3. **附加成分分隔符**：按 GB/T 25914—2023 将附加成分前的空格、`MVS`、`ZWJ`、塔特维尔统一为
+//! 2. **传输清理**：过滤蒙古文前后的 `ZWSP`、`BOM`、`WJ`、软连字符、方向标记与变体选择符；
+//! 3. **分隔规范**：按 GB/T 25914-2023 将附加成分前的空格、`MVS`、`ZWJ`、塔特维尔统一为
 //!    `NNBSP`，词尾分写元音 `ᠠ/ᠡ` 前统一为 `MVS`；
-//! 4. **冗余控制符**：以 UTN #57 字形引擎逐个试删 `ZWJ`/`ZWNJ`/`MVS`，字形完全一致时删除
-//!    （作者输入的自由变体选择符 `FVS` 保留；由编码转换产生的冗余 `FVS` 一并删除）；
-//! 5. **同形码位**：调用正字法引擎恢复 `o/u`、`ö/ü`、`a/e`、`t/d`、`q/g`、`i/y` 标准写法；
-//! 6. **拼写纠错**：对词表与构词分析范围之外的待确认词，在同形折叠空间生成编辑距离 1 的候选
-//!    （含粘连附加成分切分），按字形相似代价、词频与左邻二元组语境排序；高置信候选自动替换，
-//!    其余候选以建议形式返回。
+//! 4. **控制精简**：经 UTN #57 字形引擎比对书写单元序列，删减多余的 `ZWJ`/`ZWNJ`/`MVS`
+//!    （保留输入自带的 `FVS`；若经编码转换产生多余 `FVS`，同步精简）；
+//! 5. **同形恢复**：调用正字法引擎恢复 `o/u`、`ö/ü`、`a/e`、`t/d`、`q/g`、`i/y` 标准码位；
+//! 6. **拼写纠错**：针对词表与构词分析之外的待确认词，在同形折叠空间生成编辑距离 1 的候选
+//!    （含粘连附加成分切分），结合字形代价、词频与双侧二元组由 LightGBM 重排；达到阈值的候选自动替换，
+//!    其余候选列入建议。
 //!
-//! 每一级均输出结构化修改记录，可单独开关。
+//! 每一级均输出结构化修改记录，支持独立开关。
 
 use std::collections::HashMap;
 
@@ -30,9 +30,9 @@ const ZWJ: char = '\u{200d}';
 const ZWNJ: char = '\u{200c}';
 const TATWEEL: char = '\u{0640}';
 
-/// “原词正确”假设的默认先验对数分（在 dev 集上标定）。
+/// 原词保留项的默认对数先验权重（在 `dev` 集标定）。
 pub const DEFAULT_KEEP_PRIOR: f64 = 3.0;
-/// 阶段 3–6 的最大迭代轮数。
+/// 阶段 3–6 的收敛迭代轮数上限。
 const MAX_PASSES: usize = 3;
 /// 字形编辑代价权重 λ。
 const EDIT_LAMBDA: f64 = 4.0;
@@ -41,9 +41,9 @@ const EDIT_LAMBDA: f64 = 4.0;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SeparatorPolicy {
-    /// 按 GB/T 25914—2023：附加成分前使用 `NNBSP U+202F`，词尾分写元音前使用 `MVS U+180E`。
+    /// 按 GB/T 25914-2023：附加成分前使用 `NNBSP U+202F`，词尾分写元音前使用 `MVS U+180E`。
     Standard,
-    /// 保留输入中的分隔符码位。
+    /// 保留输入原有的分隔符码位。
     Keep,
 }
 
@@ -53,9 +53,9 @@ pub enum SeparatorPolicy {
 pub enum SpellMode {
     /// 关闭拼写纠错。
     Off,
-    /// 仅返回候选建议，保留原词。
+    /// 保留原词并返回候选建议。
     Suggest,
-    /// 高置信候选自动替换，其余返回建议。
+    /// 达到阈值的候选自动替换，其余返回建议。
     Auto,
 }
 
@@ -64,21 +64,21 @@ pub enum SpellMode {
 pub struct FixOptions {
     /// 启用蒙科立 PUA → Unicode 转换。
     pub encoding: bool,
-    /// 启用零宽杂质与冗余控制符清理。
+    /// 启用传输控制符与多余字形控制符清理。
     pub invisible: bool,
     /// 附加成分分隔符策略。
     pub separators: SeparatorPolicy,
     /// 启用同形码位恢复。
     pub lookalike: bool,
-    /// 同时规范可见的格附加成分音变形式。
+    /// 同步规范可见的格附加成分音变形式。
     pub grammar: bool,
     /// 启用辅音同形归并（`t/d`、`q/g`）字形编码模式。
     pub glyph_mode: bool,
     /// 拼写纠错模式。
     pub spelling: SpellMode,
-    /// 自动替换所需的最小置信度（0–1）。
+    /// 自动替换的后验概率阈值（0–1）。
     pub min_confidence: f64,
-    /// “原词正确”假设的先验对数分（越大越保守）。
+    /// 原词保留项的对数先验权重（越大越倾向保留原词）。
     pub keep_prior: f64,
 }
 
@@ -1192,7 +1192,7 @@ impl Engine {
         out
     }
 
-    /// 执行完整鲁棒修复流水线。
+    /// 执行文本修复流水线，返回结果文本、逐级修改明细与拼写建议。
     pub fn fix_text(&self, text: &str, opts: &FixOptions) -> FixReport {
         let mut edits = Vec::new();
         let mut suggestions = Vec::new();
@@ -1220,8 +1220,8 @@ impl Engine {
         if opts.invisible {
             cur = self.strip_transport_noise(&cur, &mut edits);
         }
-        // 阶段 3–6 迭代至不动点：拼写与切分产生的新词形需再经分隔符、控制符与同形恢复规范，
-        // 保证 `fix(fix(x)) == fix(x)`。
+        // 阶段 3–6 循环至输出收敛：拼写与切分产生的新词形继续经过分隔符、控制符与同形恢复处理，
+        // 满足 `fix(fix(x)) == fix(x)`。
         for pass in 0..MAX_PASSES {
             let before = cur.clone();
             if opts.separators == SeparatorPolicy::Standard {
@@ -1270,7 +1270,7 @@ impl Engine {
         }
     }
 
-    /// 以默认选项执行鲁棒修复，返回修复后文本。
+    /// 按默认选项修复文本并返回结果字符串。
     pub fn fix(&self, text: &str) -> String {
         self.fix_text(text, &FixOptions::default()).text
     }

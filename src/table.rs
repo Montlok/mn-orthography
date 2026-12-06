@@ -65,7 +65,7 @@ pub fn split_with_separators(text: &str) -> Vec<&str> {
         match in_sep {
             None => {
                 if sep {
-                    // 文本以分隔符起始时先推入空单元槽位以维持奇偶交替不变式
+                    // 文本以分隔符起始时先推入空单元槽位，保持单元与分隔符交替排列
                     parts.push(&text[0..0]);
                     last_idx = idx;
                 }

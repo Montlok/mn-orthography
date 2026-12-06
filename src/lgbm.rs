@@ -1,8 +1,8 @@
-//! 原生纯 Rust 实现的 LightGBM 梯度提升决策树（GBDT）二分类推理器。
+//! LightGBM 梯度提升决策树（GBDT）二分类推理器。
 
 use std::io::{self, ErrorKind};
 
-/// 决策树内部节点，按 `feature <= threshold` 分支，缺失值（`NaN`）按 `default_left` 路由。
+/// 决策树内部节点，按 `feature <= threshold` 分支，`NaN` 取值走 `default_left` 分支。
 #[derive(Clone, Copy, Debug)]
 pub struct InternalNode {
     pub split_feature: u16,

@@ -1,4 +1,4 @@
-//! 传统蒙古文正字法引擎全量单元、数学属性不变式与多维标准基准评测集。
+//! 传统蒙古文正字法引擎单元、代数性质与基准评测测试集。
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
@@ -83,7 +83,7 @@ fn utn57_shaping_and_lookalike_guards() {
 
 #[test]
 fn lgbm_analytical_tree_evaluation() {
-    // 构造双树集成验证分裂阈值边界（<=）、缺失值分支（NaN）及 Sigmoid 映射精度
+    // 构造双树集成检验分裂阈值边界（<=）、NaN 默认分支与 Sigmoid 数值精度
     let tree1 = Tree {
         root: 0,
         internals: vec![
@@ -376,7 +376,7 @@ fn classes_standardize_std_rate_and_ocr_rate_parity() {
 fn builtin_gbt25914_and_lexnorm_conformance() {
     let shaper = default_shaper();
     let engine = Engine::embedded().unwrap();
-    // 内置代表性 GB/T 25914-2023 标准词与附加成分组合，开箱验证长度不变式、UTN #57 书写单元一致性与幂等性
+    // 内置代表性 GB/T 25914-2023 词条与附加成分组合，检验等长性、UTN #57 字形一致性与幂等性
     let builtin_words = [
         "ᠮᠣᠩᠭᠣᠯ",
         "ᠮᠣᠩᠭᠣᠯ\u{202f}ᠤᠨ",
@@ -413,7 +413,7 @@ fn standard_benchmarks_and_strict_invariants() {
     let engine_laws = Engine::embedded_with_mode(EngineMode::Laws).unwrap();
     let engine_lgbm = Engine::embedded_with_mode(EngineMode::Lgbm).unwrap();
 
-    // 1. GB/T 25914-2023 国家标准测试词表（EAC Conformance）字形不变式与幂等性验证
+    // 1. GB/T 25914-2023 国家标准验证词表（EAC）字形一致性与幂等性检验
     if let Some(eac_os) = std::env::var_os("MN_EAC_WORDS_JSON") {
         let eac_path = Path::new(&eac_os);
         if eac_path.exists() {
@@ -445,7 +445,7 @@ fn standard_benchmarks_and_strict_invariants() {
         }
     }
 
-    // 2. MultiLexNorm（W-NUT 2021）规范化标准评测 + 全语料数学不变式 + 标准输入法预测评测
+    // 2. MultiLexNorm（W-NUT 2021）评测、全集一致性校验与输入预测评测
     let Some(dir_os) = std::env::var_os("MN_LOOKALIKE_BENCH_DIR") else {
         return;
     };
@@ -462,7 +462,7 @@ fn standard_benchmarks_and_strict_invariants() {
         let tsv_str = to_multilexnorm_tsv(&gold[..5]);
         assert!(!tsv_str.is_empty());
 
-        // 全集句子级严格不变式：字符等长、UTN #57 字形一致、二次作用幂等性 f(f(x)) == f(x)
+        // 句子级一致性检验：字符等长、UTN #57 字形一致、二次作用幂等 f(f(x)) == f(x)
         let mut idem_ok = 0usize;
         for s in &gold {
             let (once, edits) = engine_hybrid.correct_text_detailed(&s.text, false);

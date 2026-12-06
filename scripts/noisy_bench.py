@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""脏文本鲁棒修复基准：在 mn_lookalike_v1 标准写法句子上注入分类型噪声并评测 `fix`。
+"""多类噪声文本修复基准：基于 mn_lookalike_v1 标准写法句生成七类测试变体并评测 `fix`。
 
 用法：
   python scripts/noisy_bench.py build --bench-dir DIR --out-dir OUT [--seed 13]
   python scripts/noisy_bench.py score --out-dir OUT --split dev [--bin target/release/mn-orthography]
 
-噪声类型（每条句子各生成一份）：
-  clean      标准答案原文（统计过度修改率）
-  lookalike  语料原始同形码位（真实分布）
-  invisible  词内插入 ZWSP/BOM/WJ/软连字符/冗余 ZWJ/变体选择符
-  separator  附加成分分隔符替换为空格/MVS/ZWJ/NBSP/粘连
+测试变体（每句各生成一条）：
+  clean      标准参考句（用于统计原词保持率）
+  lookalike  语料原始同形码位
+  invisible  词内插入 ZWSP/BOM/WJ/软连字符/ZWJ/变体选择符
+  separator  附加成分分隔符替换为空格/MVS/ZWJ/NBSP 或直接粘连
   encoding   整句转为蒙科立 PUA 字形编码
-  typo       1–2 个词注入可见拼写错误（齿数增减、点画混淆、字母换位、漏字母）
-  mixed      以上噪声组合
+  typo       1–2 个词注入可见拼写扰动（齿数增减、点画相近替换、相邻换位、漏字母）
+  mixed      组合上述扰动
 
-标准答案：语料标注的标准写法（仅保留全部单元均有标注的句子），附加成分前统一为 NNBSP，词尾分写元音前保留 MVS。
+标准参考句：取全部单元标注齐全的句子，附加成分前统一为 NNBSP，词尾分写元音前保留 MVS。
 """
 
 import argparse
