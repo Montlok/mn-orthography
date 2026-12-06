@@ -1,247 +1,247 @@
-id	category	position	masculine	feminine	allomorphs	connect	attaches_to	followed_by	translit	gloss	notes	status	stem_n_drop	harmony_after
-gen_yin	case	detached	ᠶᠢᠨ	ᠶᠢᠨ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-yin	genitive after vowel/diphthong	common	explicit	no	inherit
-gen_u	case	detached	ᠤ	ᠦ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-u/-ü	genitive after stem-final n	common	explicit	no	inherit
-gen_un	case	detached	ᠤᠨ	ᠦᠨ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-un/-ün	genitive after other consonant	common	explicit	no	inherit
-gen_i_coll	case	detached	ᠢ	ᠢ		no	any_nominal	reflexive_possessive	-i	genitive after n, colloquial	rare	explicit	no	inherit
-gen_giyin	case	detached	ᠭᠢᠶᠢᠨ	ᠭᠢᠶᠢᠨ		no	any_nominal	reflexive_possessive	-giyin	genitive after long vowel, colloquial	rare	explicit	no	inherit
-acc_yi	case	detached	ᠶᠢ	ᠶᠢ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-yi	accusative after vowel or dropped n	common	explicit	no	inherit
-acc_i	case	detached	ᠢ	ᠢ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-i	accusative after consonant	common	explicit	no	inherit
-acc_gi	case	detached	ᠭᠢ	ᠭᠢ	ᠶᠢᠭᠢ(after diphthong)	no	any_nominal	reflexive_possessive	-gi	accusative after long vowel, colloquial	rare	explicit	no	inherit
-dat_du	case	detached	ᠳᠤ	ᠳᠦ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-du/-dü	dative-locative after vowel, n, ng, l, m	common	explicit	no	inherit
-dat_tu	case	detached	ᠲᠤ	ᠲᠦ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-tu/-tü	dative-locative after b, g, d, r, s	common	explicit	no	inherit
-dat_dur	case	detached	ᠳᠤᠷ	ᠳᠦᠷ		no	any_nominal	reflexive_possessive,personal_possessive	-dur/-dür	dative-locative, literary, same distribution as -du	literary	explicit	no	inherit
-dat_tur	case	detached	ᠲᠤᠷ	ᠲᠦᠷ		no	any_nominal	reflexive_possessive,personal_possessive	-tur/-tür	dative-locative, literary, same distribution as -tu	literary	explicit	no	inherit
-dat_da	case	detached	ᠳᠠ	ᠳᠡ		no	any_nominal	reflexive_possessive	-da/-de	dative-locative, colloquial	rare	explicit	no	inherit
-dat_ta	case	detached	ᠲᠠ	ᠲᠡ		no	any_nominal	reflexive_possessive	-ta/-te	dative-locative, colloquial after b, g, d, r, s	rare	explicit	no	inherit
-dat_a	case	final	ᠠ	ᠡ		no	any_nominal	none	-a/-e	old dative-locative after consonant or i-diphthong	literary; written with MVS before the vowel	explicit	no	inherit
-abl_aca	case	detached	ᠠᠴᠠ	ᠡᠴᠡ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-ača/-eče	ablative	common	explicit	no	inherit
-abl_ca	case	detached	ᠴᠠ	ᠴᠡ		no	any_nominal	none	-ča/-če	ablative, pre-classical	archaic	explicit	no	inherit
-abl_asa	case	final	ᠠᠰᠠ	ᠡᠰᠡ		no	any_nominal	none	-asa/-ese	ablative, colloquial	rare	explicit	no	inherit
-ins_bar	case	detached	ᠪᠠᠷ	ᠪᠡᠷ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-bar/-ber	instrumental after vowel or dropped n	common	explicit	no	inherit
-ins_iyar	case	detached	ᠢᠶᠠᠷ	ᠢᠶᠡᠷ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-iyar/-iyer	instrumental after consonant	common	explicit	no	inherit
-com_tai	case	detached	ᠲᠠᠢ	ᠲᠡᠢ		no	any_nominal	reflexive_possessive,personal_possessive,plural,case	-tai/-tei	comitative; stem-final n drops	common; also derivational (having)	explicit	yes	inherit
-com_luga	case	detached	ᠯᠤᠭ᠎ᠠ	ᠯᠦᠭᠡ		no	any_nominal	reflexive_possessive	-luγa/-lüge	comitative, classical	literary; masculine form ends in MVS+a	explicit	no	inherit
-com_la	case	final	ᠯᠠ	ᠯᠡ		no	any_nominal	reflexive_possessive	-la/-le	comitative, colloquial	rare	explicit	no	inherit
-dir_urugu	case	detached	ᠤᠷᠤᠭᠤ	ᠤᠷᠤᠭᠤ	ᠷᠤᠤ(colloquial),ᠷᠦᠦ(colloquial feminine)	no	any_nominal	reflexive_possessive	uruγu	directive	common in modern texts	explicit	no	inherit
-refl_ban	reflexive_possessive	detached	ᠪᠠᠨ	ᠪᠡᠨ		no	any_nominal	particle	-ban/-ben	reflexive-possessive after vowel	common	explicit	no	inherit
-refl_iyan	reflexive_possessive	detached	ᠢᠶᠠᠨ	ᠢᠶᠡᠨ		no	any_nominal	particle	-iyan/-iyen	reflexive-possessive after consonant	common	explicit	no	inherit
-refl_yugan	reflexive_possessive	detached	ᠶᠤᠭᠠᠨ	ᠶᠦᠭᠡᠨ		no	any_nominal	none	-yuγan/-yügen	reflexive-possessive, any stem	literary	explicit	no	inherit
-refl_dagan	reflexive_possessive	detached	ᠳᠠᠭᠠᠨ	ᠳᠡᠭᠡᠨ		no	any_nominal	particle	-daγan/-degen	dative-locative + reflexive after vowel, n, ng, l, m	common	explicit	no	inherit
-refl_tagan	reflexive_possessive	detached	ᠲᠠᠭᠠᠨ	ᠲᠡᠬᠡᠨ	ᠲᠡᠭᠡᠨ(rare variant)	no	any_nominal	particle	-taγan/-tegen	dative-locative + reflexive after b, g, d, r, s	common; feminine written with ᠬ after ᠲ (corpus 7063 vs 32)	explicit	no	inherit
-refl_acagan	reflexive_possessive	detached	ᠠᠴᠠᠭᠠᠨ	ᠡᠴᠡᠭᠡᠨ		no	any_nominal	particle	-ačaγan/-ečegen	ablative + reflexive	common	explicit	no	inherit
-refl_bariyan	reflexive_possessive	detached	ᠪᠠᠷᠢᠶᠠᠨ	ᠪᠡᠷᠢᠶᠡᠨ		no	any_nominal	particle	-bariyan/-beriyen	instrumental + reflexive after vowel	common	explicit	no	inherit
-refl_iyariyan	reflexive_possessive	detached	ᠢᠶᠠᠷᠢᠶᠠᠨ	ᠢᠶᠡᠷᠢᠶᠡᠨ		no	any_nominal	particle	-iyariyan/-iyeriyen	instrumental + reflexive after consonant	common	explicit	no	inherit
-refl_taigan	reflexive_possessive	detached	ᠲᠠᠶᠢᠭᠠᠨ	ᠲᠡᠶᠢᠭᠡᠨ	ᠲᠠᠢ ᠪᠠᠨ(two detached tokens)	no	any_nominal	none	-tayiγan/-teyigen	comitative + reflexive	common	explicit	no	inherit
-refl_lagan	reflexive_possessive	final	ᠯᠠᠭᠠᠨ	ᠯᠡᠭᠡᠨ		no	any_nominal	none	-laγan/-legen	colloquial comitative + reflexive	rare	explicit	no	inherit
-poss_minu	personal_possessive	detached	ᠮᠢᠨᠢ	ᠮᠢᠨᠢ		no	any_nominal	particle	minu	my (1sg possessive clitic)	common; also written ᠮᠢᠨᠤ	explicit	no	inherit
-poss_cinu	personal_possessive	detached	ᠴᠢᠨᠢ	ᠴᠢᠨᠢ		no	any_nominal	particle	činu	your (2sg)	common; also written ᠴᠢᠨᠤ	explicit	no	inherit
-poss_inu	personal_possessive	detached	ᠨᠢ	ᠨᠢ	ᠢᠨᠤ(literary)	no	any_nominal	particle	inu	his/her/its/their (3rd)	common	explicit	no	inherit
-poss_manu	personal_possessive	detached	ᠮᠠᠨᠢ	ᠮᠠᠨᠢ		no	any_nominal	particle	manu	our	common; also written ᠮᠠᠨᠤ	explicit	no	inherit
-poss_tanu	personal_possessive	detached	ᠲᠠᠨᠢ	ᠲᠠᠨᠢ		no	any_nominal	particle	tanu	your (pl/polite)	common; also written ᠲᠠᠨᠤ	explicit	no	inherit
-poss_anu	personal_possessive	detached	ᠠᠨᠤ	ᠠᠨᠤ		no	any_nominal	none	anu	their (literary)	literary	explicit	no	inherit
-poss_duni	personal_possessive	detached	ᠳᠤᠨᠢ	ᠳᠦᠨᠢ		no	any_nominal	particle	-du-ni	dative + 3rd possessive	common	explicit	no	inherit
-poss_tuni	personal_possessive	detached	ᠲᠤᠨᠢ	ᠲᠦᠨᠢ		no	any_nominal	particle	-tu-ni	dative + 3rd possessive after b, g, d, r, s	common	explicit	no	inherit
-poss_yini	personal_possessive	detached	ᠶᠢᠨᠢ	ᠶᠢᠨᠢ		no	any_nominal	none	-yi-ni	accusative + 3rd possessive	colloquial	explicit	no	inherit
-pl_nar	plural	detached	ᠨᠠᠷ	ᠨᠡᠷ		no	noun_stem	case,reflexive_possessive,personal_possessive,plural	-nar/-ner	plural of persons/deities, after vowel	common	explicit	no	inherit
-pl_nugud	plural	detached	ᠨᠤᠭᠤᠳ	ᠨᠦᠭᠦᠳ		no	noun_stem	case,reflexive_possessive,personal_possessive	-nuγud/-nügüd	plural, any stem	common	explicit	no	inherit
-pl_ud	plural	detached	ᠤᠳ	ᠦᠳ		no	noun_stem	case,reflexive_possessive,personal_possessive	-ud/-üd	plural after consonant other than n	common	explicit	no	inherit
-pl_gud	plural	final	ᠭᠤᠳ	ᠭᠦᠳ		no	noun_stem	case	-γud/-güd	plural after vowel or n, 17th c.	archaic	explicit	no	inherit
-pl_s	plural	final	ᠰ	ᠰ		no	noun_stem	case,reflexive_possessive,personal_possessive	-s	plural after vowel; replaces final i of ai	common	explicit	yes	inherit
-pl_d	plural	final	ᠳ	ᠳ		no	noun_stem	case,reflexive_possessive,personal_possessive	-d	plural replacing stem-final n, r, l, or after -či/-γči	common	explicit	yes	inherit
-pl_cud	plural	final	ᠴᠤᠳ	ᠴᠦᠳ		no	noun_stem	case,reflexive_possessive,personal_possessive	-čud/-čüd	plural of human groups	common	explicit	no	inherit
-pl_tan	plural	final	ᠲᠠᠨ	ᠲᠡᠨ		no	noun_stem	case,reflexive_possessive,personal_possessive	-tan/-ten	collective plural; plural of -tai	common	explicit	no	inherit
-pl_n_ci	plural	final	ᠨ	ᠨ		no	noun_stem	case	-n	plural of -či/-γči agent nouns	common	explicit	no	inherit
-pl_nad	plural	detached	ᠨᠠᠳ	ᠨᠡᠳ		no	noun_stem	case	-nad/-ned	plural, Secret History	archaic	explicit	no	inherit
-pl_mad	plural	final	ᠮᠠᠳ	ᠮᠡᠳ		no	noun_stem	case	-mad/-med	collective plural, fossilized	rare	explicit	no	inherit
-caus_ga	verb_voice	medial	ᠭᠠ	ᠭᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-γa-/-ge-	causative after vowel, l, r	common	explicit	no	inherit
-caus_qa	verb_voice	medial	ᠬᠠ	ᠬᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-qa-/-ke-	causative after b, d, s	common	explicit	no	inherit
-caus_gul	verb_voice	medial	ᠭᠤᠯ	ᠭᠦᠯ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-γul-/-gül-	causative after vowel	common	explicit	no	inherit
-caus_lga	verb_voice	medial	ᠯᠭᠠ	ᠯᠭᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-lγa-/-lge-	causative after γa/ge-final stems	common	explicit	no	inherit
-caus_aga	verb_voice	medial	ᠠᠭᠠ	ᠡᠭᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb	-aγa-/-ege-	causative after consonant (connecting vowel + γa)	common	explicit	no	inherit
-caus_l	verb_voice	medial	ᠯ	ᠯ		no	verb_stem	verb_finite_tense,participle,converb	-l-	causative, pre-classical	archaic	explicit	no	inherit
-pass_gda	verb_voice	medial	ᠭᠳᠠ	ᠭᠳᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-γda-/-gde-	passive after vowel or l	common	explicit	no	inherit
-pass_da	verb_voice	medial	ᠳᠠ	ᠳᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-da-/-de-	passive after l	common	explicit	no	inherit
-pass_ta	verb_voice	medial	ᠲᠠ	ᠲᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-ta-/-te-	passive after b, s, d, g, r	common	explicit	no	inherit
-recip_ldu	verb_voice	medial	ᠯᠳᠤ	ᠯᠳᠦ		yes	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-ldu-/-ldü-	reciprocal	common	explicit	no	inherit
-coop_lca	verb_voice	medial	ᠯᠴᠠ	ᠯᠴᠡ		yes	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-lča-/-lče-	cooperative	common	explicit	no	inherit
-plur_caga	verb_voice	medial	ᠴᠠᠭᠠ	ᠴᠡᠭᠡ		yes	verb_stem	verb_aspect,verb_finite_tense,verb_mood,participle,converb	-čaγa-/-čege-	pluritative	common	explicit	no	inherit
-asp_ciqa	verb_aspect	medial	ᠴᠢᠬᠠ	ᠴᠢᠬᠡ		no	verb_stem	verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-čiqa-/-čike-	perfective/completive	common	explicit	no	inherit
-asp_ski	verb_aspect	medial	ᠰᠬᠢ	ᠰᠬᠢ		yes	verb_stem	verb_finite_tense,verb_mood,participle,converb	-ski-	momentary	common; suffixes after it take front forms regardless of stem (corpus 94%)	explicit+corpus	no	front
-asp_l_iter	verb_aspect	medial	ᠯ	ᠯ		no	verb_stem	verb_finite_tense,participle,converb	-l-	iterative	rare	explicit	no	inherit
-asp_ra_mid	verb_aspect	medial	ᠷᠠ	ᠷᠡ		no	verb_stem	verb_finite_tense,participle,converb	-ra-/-re-	middle voice	common	explicit	no	inherit
-asp_lja	verb_aspect	medial	ᠯᠵᠠ	ᠯᠵᠡ		yes	verb_stem	verb_finite_tense,participle,converb	-lǰa-/-lǰe-	durative of motion	common	explicit	no	inherit
-asp_balja	verb_aspect	medial	ᠪᠠᠯᠵᠠ	ᠪᠡᠯᠵᠡ		no	verb_stem	verb_finite_tense,participle,converb	-balǰa-/-belǰe-	durative	rare	explicit	no	inherit
-asp_galja	verb_aspect	medial	ᠭᠠᠯᠵᠠ	ᠭᠡᠯᠵᠡ		no	verb_stem	verb_finite_tense,participle,converb	-γalǰa-/-gelǰe-	durative	common	explicit	no	inherit
-asp_gana	verb_aspect	medial	ᠭᠠᠨᠠ	ᠭᠡᠨᠡ		no	verb_stem	verb_finite_tense,participle,converb	-γana-/-gene-	iterative	common	explicit	no	inherit
-fin_na	verb_finite_tense	final	ᠨᠠ	ᠨᠡ		yes	verb_stem	particle	-na/-ne	present-future	common	explicit	no	inherit
-fin_mui	verb_finite_tense	final	ᠮᠤᠢ	ᠮᠦᠢ	ᠮᠤᠤ(fused with interrogative)	yes	verb_stem	particle	-mui/-müi	present-future, classical	literary	explicit	no	inherit
-fin_m	verb_finite_tense	final	ᠮ	ᠮ	ᠮᠤ(pre-classical)	yes	verb_stem	none	-m	present, pre-classical	archaic	explicit	no	inherit
-fin_nam	verb_finite_tense	final	ᠨᠠᠮ	ᠨᠡᠮ		yes	verb_stem	particle	-nam/-nem	present	literary	explicit	no	inherit
-fin_nai	verb_finite_tense	final	ᠨᠠᠢ	ᠨᠡᠢ	ᠨᠤᠤ(fused with interrogative)	yes	verb_stem	particle	-nai/-nei	present, popular	rare	explicit	no	inherit
-fin_yu	verb_finite_tense	final	ᠶᠤ	ᠶᠦ		yes	verb_stem	particle	-yu/-yü	deductive present	literary	explicit	no	inherit
-fin_ba	verb_finite_tense	final	ᠪᠠ	ᠪᠡ	ᠪᠤᠤ(fused with interrogative)	optional	verb_stem	particle	-ba/-be	past; connecting vowel only after b, r	common	explicit	no	inherit
-fin_bai	verb_finite_tense	final	ᠪᠠᠢ	ᠪᠡᠢ		optional	verb_stem	particle	-bai/-bei	past	literary	explicit	no	inherit
-fin_luga	verb_finite_tense	final	ᠯᠤᠭ᠎ᠠ	ᠯᠦᠭᠡ	ᠯᠤᠭᠠᠢ(pre-classical),ᠯᠠᠭ᠎ᠠ(pre-classical)	yes	verb_stem	particle	-luγa/-lüge	evidential past	literary	explicit	no	inherit
-fin_la	verb_finite_tense	final	ᠯᠠ	ᠯᠡ	ᠯᠤᠤ(fused with interrogative)	yes	verb_stem	particle	-la/-le	past, modern	common	explicit	no	inherit
-fin_lai	verb_finite_tense	final	ᠯᠠᠢ	ᠯᠡᠢ		yes	verb_stem	particle	-lai/-lei	past	common	explicit	no	inherit
-fin_juqui	verb_finite_tense	final	ᠵᠤᠬᠤᠢ	ᠵᠦᠬᠦᠢ	ᠴᠤᠬᠤᠢ(after b, g, d, r, s),ᠴᠦᠬᠦᠢ(feminine after b, g, d, r, s)	no	verb_stem	particle	-ǰuqui/-ǰüküi	resultative past	literary	explicit	no	inherit
-fin_jai	verb_finite_tense	final	ᠵᠠᠢ	ᠵᠡᠢ	ᠴᠠᠢ(after b, g, d, r, s),ᠴᠡᠢ(feminine after b, g, d, r, s)	no	verb_stem	particle	-ǰai/-ǰei	resultative past	common	explicit	no	inherit
-fin_jugu	verb_finite_tense	final	ᠵᠤᠭᠤ	ᠵᠦᠭᠦ	ᠵᠤᠭᠤᠢ,ᠴᠤᠭᠤ,ᠴᠤᠭᠤᠢ	no	verb_stem	none	-ǰuγu/-ǰügü	resultative past, pre-classical	archaic	explicit	no	inherit
-fin_jigai	verb_finite_tense	final	ᠵᠢᠭᠠᠢ	ᠵᠢᠭᠡᠢ		no	verb_stem	none	-ǰiγai/-ǰigei	past, ancient	archaic	explicit	no	inherit
-fin_ji	verb_finite_tense	final	ᠵᠢ	ᠵᠢ	ᠴᠢ(after b, g, d, r, s)	no	verb_stem	particle	-ǰi/-či	resultative past, popular	common	explicit	no	inherit
-imp_zero	verb_mood	final					no	verb_stem	particle	-Ø	imperative 2nd person	common	explicit	no	inherit
-imp_gtun	verb_mood	final	ᠭᠲᠤᠨ	ᠭᠲᠦᠨ		yes	verb_stem	none	-γtun/-gtün	benedictive (polite plural imperative)	common	explicit	no	inherit
-imp_dqun	verb_mood	final	ᠳᠬᠤᠨ	ᠳᠬᠦᠨ		yes	verb_stem	none	-dqun/-dkün	benedictive, pre-classical	archaic	explicit	no	inherit
-imp_gtui	verb_mood	final	ᠭᠲᠤᠢ	ᠭᠲᠦᠢ		yes	verb_stem	none	-γtui/-gtüi	benedictive singular	rare	explicit	no	inherit
-imp_garai	verb_mood	final	ᠭᠠᠷᠠᠢ	ᠭᠡᠷᠡᠢ		yes	verb_stem	none	-γarai/-gerei	prescriptive	common	explicit	no	inherit
-imp_tugai	verb_mood	final	ᠲᠤᠭᠠᠢ	ᠲᠦᠭᠡᠢ		no	verb_stem	none	-tuγai/-tügei	3rd person imperative	common	explicit	no	inherit
-imp_sugai	verb_mood	final	ᠰᠤᠭᠠᠢ	ᠰᠦᠭᠡᠢ		no	verb_stem	none	-suγai/-sügei	voluntative singular	common	explicit	no	inherit
-imp_su	verb_mood	final	ᠰᠤ	ᠰᠦ		no	verb_stem	none	-su/-sü	voluntative, pre-classical	archaic	explicit	no	inherit
-imp_ya	verb_mood	final	ᠶ᠎ᠠ	ᠶ᠎ᠡ		yes	verb_stem	none	-y-a/-y-e	voluntative plural	common; written with MVS	explicit	no	inherit
-imp_gasai	verb_mood	final	ᠭᠠᠰᠠᠢ	ᠭᠡᠰᠡᠢ		yes	verb_stem	none	-γasai/-gesei	optative	literary	explicit	no	inherit
-imp_gujai	verb_mood	final	ᠭᠤᠵᠠᠢ	ᠭᠦᠵᠡᠢ		yes	verb_stem	none	-γuǰai/-güǰei	dubitative	literary	explicit	no	inherit
-imp_arai	verb_mood	final	ᠠᠷᠠᠢ	ᠡᠷᠡᠢ		no	verb_stem	none	-arai/-erei	prescriptive variant after consonant	rare	explicit	no	inherit
-ptcp_qu	participle	final	ᠬᠤ	ᠬᠦ		no	verb_stem	case,reflexive_possessive,personal_possessive,plural,particle,deriv_noun_from_noun	-qu/-kü	future participle	common	explicit	no	inherit
-ptcp_qui	participle	final	ᠬᠤᠢ	ᠬᠦᠢ		no	verb_stem	case,reflexive_possessive,personal_possessive,particle	-qui/-küi	future participle, nominal use	common	explicit	no	inherit
-ptcp_qun	participle	final	ᠬᠤᠨ	ᠬᠦᠨ		no	verb_stem	case	-qun/-kün	plural of -qui, pre-classical	archaic	explicit	no	inherit
-ptcp_gsan	participle	final	ᠭᠰᠠᠨ	ᠭᠰᠡᠨ		yes	verb_stem	case,reflexive_possessive,personal_possessive,plural,particle	-γsan/-gsen	perfect participle	common	explicit	no	inherit
-ptcp_dag	participle	final	ᠳᠠᠭ	ᠳᠡᠭ		yes	verb_stem	case,reflexive_possessive,personal_possessive,plural,particle	-daγ/-deg	habitual participle	common	explicit	no	inherit
-ptcp_gci	participle	final	ᠭᠴᠢ	ᠭᠴᠢ		yes	verb_stem	case,reflexive_possessive,personal_possessive,plural,particle	-γči/-gči	agent participle	common	explicit	no	inherit
-ptcp_ga	participle	final	ᠭ᠎ᠠ	ᠭᠡ	ᠭᠠᠢ(pre-classical)	no	verb_stem	case,particle	-γa/-ge	imperfective participle	common; masculine written with MVS	explicit	no	inherit
-ptcp_i	participle	final	ᠢ	ᠢ		yes	verb_stem	none	-i	present participle, few verbs	rare	explicit	no	inherit
-ptcp_mar	participle	final	ᠮᠠᠷ	ᠮᠡᠷ		yes	verb_stem	case,particle	-mar/-mer	potential participle	common	explicit	no	inherit
-ptcp_magar	participle	final	ᠮᠠᠭᠠᠷ	ᠮᠡᠭᠡᠷ		yes	verb_stem	case,particle	-maγar/-meger	potential participle	common	explicit	no	inherit
-ptcp_usitai	participle	final	ᠤᠰᠢᠲᠠᠢ	ᠦᠰᠢᠲᠡᠢ		no	verb_stem	case	-usitai/-üsitei	necessitative	common	explicit	no	inherit
-cvb_n	converb	final	ᠨ	ᠨ		yes	verb_stem	particle	-n	modal converb	common	explicit	no	inherit
-cvb_ju	converb	final	ᠵᠤ	ᠵᠦ		no	verb_stem	particle	-ǰu/-ǰü	imperfective converb after vowel, l	common	explicit	no	inherit
-cvb_cu	converb	final	ᠴᠤ	ᠴᠦ		no	verb_stem	particle	-ču/-čü	imperfective converb after b, g, d, r, s	common	explicit	no	inherit
-cvb_ji	converb	final	ᠵᠢ	ᠵᠢ	ᠴᠢ(after b, g, d, r, s)	no	verb_stem	particle	-ǰi/-či	imperfective converb, non-classical	rare	explicit	no	inherit
-cvb_gad	converb	final	ᠭᠠᠳ	ᠭᠡᠳ		yes	verb_stem	particle	-γad/-ged	perfective converb	common	explicit	no	inherit
-cvb_basu	converb	final	ᠪᠠᠰᠤ	ᠪᠡᠰᠦ		optional	verb_stem	particle	-basu/-besü	conditional converb; connecting vowel after b, r	common	explicit	no	inherit
-cvb_bal	converb	final	ᠪᠠᠯ	ᠪᠡᠯ	ᠪᠠᠯᠠ(popular),ᠪᠡᠯᠡ(popular feminine)	optional	verb_stem	particle	-bal/-bel	conditional converb, modern	common	explicit	no	inherit
-cvb_gasu	converb	final	ᠭᠠᠰᠤ	ᠭᠡᠰᠦ		yes	verb_stem	none	-γasu/-gesü	conditional converb, popular	rare	explicit	no	inherit
-cvb_bacu	converb	final	ᠪᠠᠴᠤ	ᠪᠡᠴᠦ	ᠪᠠᠴᠢ(popular),ᠪᠡᠴᠢ(popular feminine)	optional	verb_stem	particle	-baču/-bečü	concessive converb	common	explicit	no	inherit
-cvb_tala	converb	final	ᠲᠠᠯ᠎ᠠ	ᠲᠡᠯ᠎ᠡ		no	verb_stem	particle	-tala/-tele	terminative converb	common; written with MVS	explicit	no	inherit
-cvb_gsagar	converb	final	ᠭᠰᠠᠭᠠᠷ	ᠭᠰᠡᠭᠡᠷ		yes	verb_stem	particle	-γsaγar/-gseger	abtemporal converb	common	explicit	no	inherit
-cvb_magca	converb	final	ᠮᠠᠭᠴᠠ	ᠮᠡᠭᠴᠡ	ᠮᠠᠴᠢ(colloquial),ᠮᠡᠴᠢ(colloquial feminine)	yes	verb_stem	particle	-maγča/-megče	contemporal converb	common	explicit	no	inherit
-cvb_qula	converb	final	ᠬᠤᠯᠠ	ᠬᠦᠯᠡ		no	verb_stem	particle	-qula/-küle	successive converb	common	explicit	no	inherit
-cvb_ra	converb	final	ᠷ᠎ᠠ	ᠷ᠎ᠡ		yes	verb_stem	particle	-ra/-re	final converb	common; written with MVS	explicit	no	inherit
-cvb_run	converb	final	ᠷᠤᠨ	ᠷᠦᠨ		yes	verb_stem	none	-run/-rün	preparative converb	literary	explicit	no	inherit
-cvb_ngguta	converb	final	ᠩᠭᠤᠲᠠ	ᠩᠭᠦᠲᠡ		no	verb_stem	particle	-ngγuta/-nggüte	immediate converb	common	explicit	no	inherit
-cvb_mancin	converb	final	ᠮᠠᠨᠵᠢᠨ	ᠮᠡᠨᠵᠢᠨ		yes	verb_stem	particle	-manǰin/-menǰin	converb (as soon as)	rare	explicit	no	inherit
-cvb_quya	converb	final	ᠬᠤᠶ᠎ᠠ	ᠬᠦᠶ᠎ᠡ		no	verb_stem	none	-quy-a/-küy-e	purposive converb	rare; written with MVS	explicit	no	inherit
-dvn_l	deriv_noun_from_verb	final	ᠯ	ᠯ		yes	verb_stem	case,reflexive_possessive,personal_possessive,plural,deriv_noun_from_noun,deriv_verb_from_noun	-l	action noun	common	explicit	no	inherit
-dvn_lta	deriv_noun_from_verb	final	ᠯᠲᠠ	ᠯᠲᠡ		yes	verb_stem	case,reflexive_possessive,personal_possessive,plural,deriv_noun_from_noun	-lta/-lte	action/result noun	common	explicit	no	inherit
-dvn_lga	deriv_noun_from_verb	final	ᠯᠭ᠎ᠠ	ᠯᠭᠡ		yes	verb_stem	case,reflexive_possessive,personal_possessive,plural,deriv_noun_from_noun	-lγa/-lge	action/result noun	common; masculine written with MVS	explicit	no	inherit
-dvn_ga	deriv_noun_from_verb	final	ᠭ᠎ᠠ	ᠭᠡ		no	verb_stem	case,reflexive_possessive,personal_possessive,plural,deriv_noun_from_noun	-γa/-ge	result noun	common; masculine written with MVS	explicit	no	inherit
-dvn_g	deriv_noun_from_verb	final	ᠭ	ᠭ		no	verb_stem	case,reflexive_possessive,personal_possessive,plural,deriv_noun_from_noun	-γ/-g	result noun	common	explicit	no	inherit
-dvn_gaci	deriv_noun_from_verb	final	ᠭᠠᠴᠢ	ᠭᠡᠴᠢ		no	verb_stem	case,plural	-γači/-geči	agent noun	common	explicit	no	inherit
-dvn_gai	deriv_noun_from_verb	final	ᠭᠠᠢ	ᠭᠡᠢ	ᠬᠠᠢ(after r-stems),ᠬᠡᠢ(feminine after r-stems)	no	verb_stem	case	-γai/-gei	adjective noun	common	explicit	no	inherit
-dvn_gan	deriv_noun_from_verb	final	ᠭᠠᠨ	ᠭᠡᠨ		no	verb_stem	case,plural	-γan/-gen	result noun	common	explicit	no	inherit
-dvn_gar	deriv_noun_from_verb	final	ᠭᠠᠷ	ᠭᠡᠷ	ᠭᠢᠷ(after i-stems)	no	verb_stem	case	-γar/-ger	quality noun	common	explicit	no	inherit
-dvn_gasun	deriv_noun_from_verb	final	ᠭᠠᠰᠤᠨ	ᠭᠡᠰᠦᠨ		no	verb_stem	case,plural	-γasun/-gesün	object noun	common	explicit	no	inherit
-dvn_gu	deriv_noun_from_verb	final	ᠭᠤ	ᠭᠦ		no	verb_stem	case	-γu/-gü	quality noun	common	explicit	no	inherit
-dvn_gul	deriv_noun_from_verb	final	ᠭᠤᠯ	ᠭᠦᠯ		no	verb_stem	case,plural	-γul/-gül	agent/instrument noun	common	explicit	no	inherit
-dvn_gun	deriv_noun_from_verb	final	ᠭᠤᠨ	ᠭᠦᠨ		no	verb_stem	case	-γun/-gün	quality noun	common	explicit	no	inherit
-dvn_gur	deriv_noun_from_verb	final	ᠭᠤᠷ	ᠭᠦᠷ	ᠭᠤᠯ(dissimilation with r),ᠭᠦᠯ(feminine dissimilation)	no	verb_stem	case,plural	-γur/-gür	instrument noun	common	explicit	no	inherit
-dvn_guri	deriv_noun_from_verb	final	ᠭᠤᠷᠢ	ᠭᠦᠷᠢ	ᠭᠤᠯᠢ(dissimilation with r)	no	verb_stem	case,plural	-γuri/-güri	instrument/place noun	common	explicit	no	inherit
-dvn_qulang	deriv_noun_from_verb	final	ᠬᠤᠯᠠᠩ	ᠬᠦᠯᠡᠩ		no	verb_stem	case	-qulang/-küleng	abstract noun	common	explicit	no	inherit
-dvn_ja	deriv_noun_from_verb	final	ᠵᠠ	ᠵᠡ		no	verb_stem	case,plural	-ǰa/-ǰe	result noun	common	explicit	no	inherit
-dvn_lang	deriv_noun_from_verb	final	ᠯᠠᠩ	ᠯᠡᠩ		no	verb_stem	case	-lang/-leng	abstract noun	common	explicit	no	inherit
-dvn_li	deriv_noun_from_verb	final	ᠯᠢ	ᠯᠢ		no	verb_stem	case	-li	object noun	rare	explicit	no	inherit
-dvn_m	deriv_noun_from_verb	final	ᠮ	ᠮ		yes	verb_stem	case,plural,deriv_noun_from_noun	-m	result noun	common	explicit	no	inherit
-dvn_ma	deriv_noun_from_verb	final	ᠮ᠎ᠠ	ᠮᠡ		yes	verb_stem	case	-ma/-me	adjective noun	common; masculine written with MVS	explicit	no	inherit
-dvn_mag	deriv_noun_from_verb	final	ᠮᠠᠭ	ᠮᠡᠭ		yes	verb_stem	case	-maγ/-meg	result noun	common	explicit	no	inherit
-dvn_magai	deriv_noun_from_verb	final	ᠮᠠᠭᠠᠢ	ᠮᠡᠭᠡᠢ	ᠮᠬᠠᠢ,ᠮᠬᠡᠢ	yes	verb_stem	case	-maγai/-megei	propensity adjective	common	explicit	no	inherit
-dvn_mal	deriv_noun_from_verb	final	ᠮᠠᠯ	ᠮᠡᠯ		yes	verb_stem	case,plural	-mal/-mel	resultative adjective	common	explicit	no	inherit
-dvn_mi	deriv_noun_from_verb	final	ᠮᠢ	ᠮᠢ		yes	verb_stem	case	-mi	instrument noun	rare	explicit	no	inherit
-dvn_mji	deriv_noun_from_verb	final	ᠮᠵᠢ	ᠮᠵᠢ		yes	verb_stem	case,plural,deriv_noun_from_noun	-mǰi	abstract noun	common	explicit	no	inherit
-dvn_msar	deriv_noun_from_verb	final	ᠮᠰᠠᠷ	ᠮᠰᠡᠷ		yes	verb_stem	none	-msar/-mser	with negative ügei	common	explicit	no	inherit
-dvn_msig	deriv_noun_from_verb	final	ᠮᠰᠢᠭ	ᠮᠰᠢᠭ	ᠮᠰᠢᠭᠲᠠᠢ,ᠮᠰᠢᠭᠲᠡᠢ	yes	verb_stem	case	-msiγ/-msig	quality noun	common	explicit	no	inherit
-dvn_mta	deriv_noun_from_verb	final	ᠮᠲᠠ	ᠮᠲᠡ		yes	verb_stem	case	-mta/-mte	object noun	rare	explicit	no	inherit
-dvn_n	deriv_noun_from_verb	final	ᠨ	ᠨ		no	verb_stem	case	-n	quality noun	common	explicit	no	inherit
-dvn_ng	deriv_noun_from_verb	final	ᠩ	ᠩ		no	verb_stem	case	-ng	result noun	rare	explicit	no	inherit
-dvn_nggui	deriv_noun_from_verb	final	ᠩᠭᠤᠢ	ᠩᠭᠦᠢ		no	verb_stem	case	-ngγui/-nggüi	abstract noun	common	explicit	no	inherit
-dvn_r	deriv_noun_from_verb	final	ᠷ	ᠷ		yes	verb_stem	case	-r	result noun	rare	explicit	no	inherit
-dvn_ri	deriv_noun_from_verb	final	ᠷᠢ	ᠷᠢ		no	verb_stem	case	-ri	object noun	common	explicit	no	inherit
-dvn_sun	deriv_noun_from_verb	final	ᠰᠤᠨ	ᠰᠦᠨ		no	verb_stem	case,plural	-sun/-sün	object noun	common	explicit	no	inherit
-dvn_si	deriv_noun_from_verb	final	ᠰᠢ	ᠰᠢ		yes	verb_stem	case,plural	-si	object noun; also with negative ügei	common	explicit	no	inherit
-dvn_buri	deriv_noun_from_verb	final	ᠪᠤᠷᠢ	ᠪᠦᠷᠢ	ᠮᠤᠷᠢ(after l)	no	verb_stem	case,plural	-buri/-büri	manner noun	common	explicit	no	inherit
-dvn_ca	deriv_noun_from_verb	final	ᠴᠠ	ᠴᠡ		no	verb_stem	case,plural	-ča/-če	agent/result noun	common	explicit	no	inherit
-dvn_dal	deriv_noun_from_verb	final	ᠳᠠᠯ	ᠳᠡᠯ	ᠲᠠᠯ(after r),ᠲᠡᠯ(feminine after r)	no	verb_stem	case,plural	-dal/-del	abstract noun	common	explicit	no	inherit
-dvn_dasu	deriv_noun_from_verb	final	ᠳᠠᠰᠤ	ᠳᠡᠰᠦ		no	verb_stem	case	-dasu/-desü	object noun	common	explicit	no	inherit
-dvn_dun	deriv_noun_from_verb	final	ᠳᠤᠨ	ᠳᠦᠨ		no	verb_stem	case	-dun/-dün	result noun	rare	explicit	no	inherit
-dnn_ci	deriv_noun_from_noun	final	ᠴᠢ	ᠴᠢ		no	noun_stem	case,plural,deriv_verb_from_noun	-či	agent/occupation; final n drops	common	explicit	yes	inherit
-dnn_cin	deriv_noun_from_noun	final	ᠴᠢᠨ	ᠴᠢᠨ		no	noun_stem	case,plural	-čin	agent (collective)	common	explicit	no	inherit
-dnn_tan	deriv_noun_from_noun	final	ᠲᠠᠨ	ᠲᠡᠨ		no	noun_stem	case,plural	-tan/-ten	collective (having); final n drops	common	explicit	yes	inherit
-dnn_tai	deriv_noun_from_noun	final	ᠲᠠᠢ	ᠲᠡᠢ		no	noun_stem	case,plural,deriv_verb_from_noun	-tai/-tei	having; final n drops	common	explicit	yes	inherit
-dnn_tu	deriv_noun_from_noun	final	ᠲᠤ	ᠲᠦ		no	noun_stem	case,plural	-tu/-tü	having; final n drops	common	explicit	yes	inherit
-dnn_du	deriv_noun_from_noun	final	ᠳᠤ	ᠳᠦ		no	noun_stem	case	-du/-dü	quality; final n drops	common	explicit	yes	inherit
-dnn_lig	deriv_noun_from_noun	final	ᠯᠢᠭ	ᠯᠢᠭ		no	noun_stem	case,plural	-liγ/-lig	abundance/place; final n drops	common	explicit	yes	inherit
-dnn_ki	deriv_noun_from_noun	final	ᠬᠢ	ᠬᠢ		no	any_nominal	case,plural	-ki	belonging to (after genitive)	common	explicit	no	inherit
-dnn_daki	deriv_noun_from_noun	detached	ᠳᠠᠬᠢ	ᠳᠡᠬᠢ	ᠲᠠᠬᠢ(after b, g, d, r, s),ᠲᠡᠬᠢ(feminine after b, g, d, r, s)	no	any_nominal	case,plural	-daki/-deki	located in	common	explicit	no	inherit
-dnn_qan	deriv_noun_from_noun	final	ᠬᠠᠨ	ᠬᠡᠨ		no	any_nominal	case,plural	-qan/-ken	diminutive; final n drops	common	explicit	yes	inherit
-dnn_cud	deriv_noun_from_noun	final	ᠴᠤᠳ	ᠴᠦᠳ		no	noun_stem	case	-čud/-čüd	group of people	common	explicit	no	inherit
-dnn_jin	deriv_noun_from_noun	final	ᠵᠢᠨ	ᠵᠢᠨ		no	noun_stem	case	-ǰin	feminine/ethnonym; final n drops	common	explicit	yes	inherit
-dnn_gcin	deriv_noun_from_noun	final	ᠭᠴᠢᠨ	ᠭᠴᠢᠨ		no	noun_stem	case	-γčin/-gčin	feminine of colors; final consonant drops	common	explicit	no	inherit
-dnn_rqag	deriv_noun_from_noun	final	ᠷᠬᠠᠭ	ᠷᠬᠡᠭ		no	noun_stem	case	-rqaγ/-rkeg	abundance; final consonant drops	common	explicit	no	inherit
-dnn_mtagai	deriv_noun_from_noun	final	ᠮᠲᠠᠭᠠᠢ	ᠮᠲᠡᠭᠡᠢ		no	noun_stem	case	-mtaγai/-mtegei	propensity	common	explicit	no	inherit
-dnn_sag	deriv_noun_from_noun	final	ᠰᠠᠭ	ᠰᠡᠭ		no	noun_stem	case	-saγ/-seg	fondness; final n drops	common	explicit	yes	inherit
-dnn_bci	deriv_noun_from_noun	final	ᠪᠴᠢ	ᠪᠴᠢ		no	noun_stem	case	-bči	cover for; final n drops	common	explicit	yes	inherit
-dnn_bir	deriv_noun_from_noun	final	ᠪᠢᠷ	ᠪᠢᠷ		no	noun_stem	case	-bir	color approximation	rare	explicit	no	inherit
-dnn_bki	deriv_noun_from_noun	final	ᠪᠬᠢ	ᠪᠬᠢ		no	noun_stem	case	-bki	quality	rare	explicit	no	inherit
-dnn_btur	deriv_noun_from_noun	final	ᠪᠲᠤᠷ	ᠪᠲᠦᠷ		no	noun_stem	case	-btur/-btür	color approximation	common	explicit	no	inherit
-dnn_bur	deriv_noun_from_noun	final	ᠪᠤᠷ	ᠪᠦᠷ		no	noun_stem	case	-bur/-bür	color approximation	common	explicit	no	inherit
-dnn_car	deriv_noun_from_noun	final	ᠴᠠᠷ	ᠴᠡᠷ		no	noun_stem	case	-čar/-čer	approximation; also adverb	rare	explicit	no	inherit
-dnn_cu	deriv_noun_from_noun	final	ᠴᠤ	ᠴᠦ		no	noun_stem	case	-ču/-čü	person noun	rare	explicit	no	inherit
-dnn_gali	deriv_noun_from_noun	final	ᠭᠠᠯᠢ	ᠭᠡᠯᠢ		no	noun_stem	case	-γali/-geli	kinship	rare	explicit	no	inherit
-dnn_gana	deriv_noun_from_noun	final	ᠭᠠᠨ᠎ᠠ	ᠭᠡᠨᠡ		no	noun_stem	case	-γana/-gene	animal/plant name; final n drops	rare	explicit	yes	inherit
-dnn_gtai	deriv_noun_from_noun	final	ᠭᠲᠠᠢ	ᠭᠲᠡᠢ		no	noun_stem	case	-γtai/-gtei	having; final n drops	common	explicit	yes	inherit
-dnn_gui	deriv_noun_from_noun	final	ᠭᠤᠢ	ᠭᠦᠢ		no	noun_stem	case	-γui/-güi	kinship	rare	explicit	no	inherit
-dnn_qai	deriv_noun_from_noun	final	ᠬᠠᠢ	ᠬᠡᠢ		no	noun_stem	case	-qai/-kei	quality	common	explicit	no	inherit
-dnn_lang	deriv_noun_from_noun	final	ᠯᠠᠩ	ᠯᠡᠩ		no	noun_stem	case	-lang/-leng	quality; final n drops	rare	explicit	yes	inherit
-dnn_ljin	deriv_noun_from_noun	final	ᠯᠵᠢᠨ	ᠯᠵᠢᠨ		no	noun_stem	case	-lǰin	plant name; final n drops	rare	explicit	yes	inherit
-dnn_lun	deriv_noun_from_noun	final	ᠯᠤᠨ	ᠯᠦᠨ		no	noun_stem	case	-lun/-lün	name forming; final n drops	rare	explicit	yes	inherit
-dnn_mag	deriv_noun_from_noun	final	ᠮᠠᠭ	ᠮᠡᠭ		no	noun_stem	case	-maγ/-meg	diminutive	rare	explicit	no	inherit
-dnn_msug	deriv_noun_from_noun	final	ᠮᠰᠤᠭ	ᠮᠰᠦᠭ		no	noun_stem	case	-msuγ/-msüg	propensity	rare	explicit	no	inherit
-dnn_ncar	deriv_noun_from_noun	final	ᠨᠴᠠᠷ	ᠨᠴᠡᠷ		no	noun_stem	case	-nčar/-nčer	kinship	rare	explicit	no	inherit
-dnn_nggui	deriv_noun_from_noun	final	ᠩᠭᠤᠢ	ᠩᠭᠦᠢ		no	noun_stem	case	-ngγui/-nggüi	abstract	common	explicit	no	inherit
-dnn_sar	deriv_noun_from_noun	final	ᠰᠠᠷ	ᠰᠡᠷ		no	noun_stem	case	-sar/-ser	quality	rare	explicit	no	inherit
-dnn_sun	deriv_noun_from_noun	final	ᠰᠤᠨ	ᠰᠦᠨ		no	noun_stem	case	-sun/-sün	object; final n drops	rare	explicit	yes	inherit
-dnv_la	deriv_verb_from_noun	medial_or_final	ᠯᠠ	ᠯᠡ	ᠨᠠ(after ng, m),ᠨᠡ(feminine after ng, m)	no	noun_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-la-/-le-	verbalizer	common	explicit	no	inherit
-dnv_cila	deriv_verb_from_noun	medial_or_final	ᠴᠢᠯᠠ	ᠴᠢᠯᠡ		no	noun_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-čila-/-čile-	verbalizer (treat as)	common	explicit	no	inherit
-dnv_d	deriv_verb_from_noun	medial_or_final	ᠳ	ᠳ		no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-d-	become	common	explicit	no	inherit
-dnv_da	deriv_verb_from_noun	medial_or_final	ᠳᠠ	ᠳᠡ		no	noun_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-da-/-de-	verbalizer	common	explicit	no	inherit
-dnv_ji	deriv_verb_from_noun	medial_or_final	ᠵᠢ	ᠵᠢ		no	noun_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-ǰi-	become	common	explicit	no	inherit
-dnv_jira	deriv_verb_from_noun	medial_or_final	ᠵᠢᠷᠠ	ᠵᠢᠷᠡ		no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-ǰira-/-ǰire-	become	common	explicit	no	inherit
-dnv_ra	deriv_verb_from_noun	medial_or_final	ᠷᠠ	ᠷᠡ		no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-ra-/-re-	become (dissimilates to -la- after r)	common	explicit	no	inherit
-dnv_rqa	deriv_verb_from_noun	medial_or_final	ᠷᠬᠠ	ᠷᠬᠡ		no	noun_stem	verb_finite_tense,participle,converb,deriv_noun_from_verb	-rqa-/-rke-	boast of; final consonant drops	common	explicit	no	inherit
-dnv_si	deriv_verb_from_noun	medial_or_final	ᠰᠢ	ᠰᠢ		no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-si-	become	common	explicit	no	inherit
-dnv_siya	deriv_verb_from_noun	medial_or_final	ᠰᠢᠶᠠ	ᠰᠢᠶᠡ		no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-siya-/-siye-	regard as	common	explicit	no	inherit
-dnv_ta	deriv_verb_from_noun	medial_or_final	ᠲᠠ	ᠲᠡ	ᠲᠤ,ᠲᠦ	no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-ta-/-te-	become affected by	common	explicit	no	inherit
-num_dugar	numeral	final	ᠳᠤᠭᠠᠷ	ᠳᠦᠭᠡᠷ		no	numeral	case,plural,deriv_noun_from_noun	-duγar/-düger	ordinal	common	explicit	no	inherit
-num_gula	numeral	final	ᠭᠤᠯᠠ	ᠭᠦᠯᠡ	ᠭᠤᠯᠠᠨ,ᠭᠦᠯᠡᠨ	no	numeral	case,reflexive_possessive	-γula/-güle	collective; final consonant/γan drops	common	explicit	yes	inherit
-num_gad	numeral	final	ᠭᠠᠳ	ᠭᠡᠳ		no	numeral	case	-γad/-ged	distributive/approximate; final consonant/γan drops	common	explicit	yes	inherit
-num_ta	numeral	final	ᠲᠠ	ᠲᠡ		no	numeral	none	-ta/-te	multiplicative	common	explicit	no	inherit
-num_qan	numeral	final	ᠬᠠᠨ	ᠬᠡᠨ		no	numeral	case	-qan/-ken	diminutive numeral	common	explicit	no	inherit
-adv_car	particle	final	ᠴᠠᠷ	ᠴᠡᠷ		no	any_nominal	none	-čar/-čer	adverb of manner	rare	explicit	no	inherit
-adv_gsi	particle	final	ᠭᠰᠢ	ᠭᠰᠢ	ᠰᠢ	no	any_nominal	none	-γsi/-gsi	directional adverb	common	explicit	no	inherit
-adv_gur	particle	final	ᠭᠤᠷ	ᠭᠦᠷ		no	any_nominal	none	-γur/-gür	locative adverb	common	explicit	no	inherit
-adv_ru	particle	final	ᠷᠤ	ᠷᠦ		no	any_nominal	none	-ru/-rü	directional adverb/postposition	common	explicit	no	inherit
-prt_cu	particle	detached	ᠴᠤ	ᠴᠦ		no	any_nominal	none	ču	also/even	common	explicit	no	inherit
-prt_uu	particle	detached	ᠤᠤ	ᠦᠦ		no	any_nominal	none	uu/üü	interrogative	common	explicit	no	inherit
-prt_bui	particle	detached	ᠪᠤᠢ	ᠪᠤᠢ		no	any_nominal	none	bui	interrogative/existential	common	explicit	no	inherit
-prt_bar	particle	detached	ᠪᠡᠷ	ᠪᠡᠷ		no	any_nominal	none	ber	emphatic/conjunctive	literary	explicit	no	inherit
-prt_la	particle	detached	ᠯᠠ	ᠯᠡ	ᠡᠯᠡ(literary)	no	any_nominal	none	la/le	restrictive	common	explicit	no	inherit
-prt_ja	particle	detached	ᠵ᠎ᠠ	ᠵ᠎ᠡ		no	any_nominal	none	ǰ-a	modal (perhaps)	literary; written with MVS	explicit	no	inherit
-prt_ku	particle	detached	ᠬᠦ	ᠬᠦ		no	any_nominal	none	kü	emphatic	literary	explicit	no	inherit
-prt_a	particle	detached	ᠠ	ᠠ		no	any_nominal	none	a	vocative	literary	explicit	no	inherit
-prt_da	particle	detached	ᠳᠠ	ᠳᠠ		no	any_nominal	none	da	emphatic, colloquial	common; written with FVS1 on d	explicit	no	inherit
-prt_aji	particle	detached	ᠠᠵᠢ	ᠠᠵᠢ	ᠠᠵᠠᠢ	no	any_nominal	none	aǰi	evidential copula	literary	explicit	no	inherit
-prt_ugei	particle	detached	ᠦᠭᠡᠢ	ᠦᠭᠡᠢ		no	any_nominal	case,reflexive_possessive	ügei	negative	common	explicit	no	inherit
-prt_busu	particle	detached	ᠪᠤᠰᠤ	ᠪᠤᠰᠤ	ᠪᠢᠰᠢ	no	any_nominal	none	busu	negative copula	common	explicit	no	inherit
-ptcp_gadui	participle	final	ᠭᠠᠳᠤᠢ	ᠭᠡᠳᠦᠢ		yes	verb_stem	case,particle	-γadui/-gedüi	negative participle (not yet)	common	explicit	no	inherit
-ptcp_gsad	participle	final	ᠭᠰᠠᠳ	ᠭᠰᠡᠳ		yes	verb_stem	case,reflexive_possessive,personal_possessive	-γsad/-gsed	plural of -γsan (n replaced by d)	common	explicit	no	inherit
-prt_sig	particle	detached	ᠰᠢᠭ	ᠰᠢᠭ		no	any_nominal	case	sig	like, similar to (postposition)	common	explicit	no	inherit
-prt_siu	particle	detached	ᠰᠢᠤ	ᠰᠢᠦ		no	any_nominal	none	siu	assertive (you know)	common	explicit	no	inherit
-dnv_ca	deriv_verb_from_noun	medial_or_final	ᠴᠠ	ᠴᠡ		no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-ča-/-če-	verbalizer (relate to)	corpus support 149 stems, needs review	corpus	no	inherit
+id	category	position	masculine	feminine	allomorphs	connect	attaches_to	followed_by	translit	gloss	notes	status	stem_n_drop	harmony_after	connect_after
+gen_yin	case	detached	ᠶᠢᠨ	ᠶᠢᠨ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-yin	genitive after vowel/diphthong	common	explicit	no	inherit	
+gen_u	case	detached	ᠤ	ᠦ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-u/-ü	genitive after stem-final n	common	explicit	no	inherit	
+gen_un	case	detached	ᠤᠨ	ᠦᠨ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-un/-ün	genitive after other consonant	common	explicit	no	inherit	
+gen_i_coll	case	detached	ᠢ	ᠢ		no	any_nominal	reflexive_possessive	-i	genitive after n, colloquial	rare	explicit	no	inherit	
+gen_giyin	case	detached	ᠭᠢᠶᠢᠨ	ᠭᠢᠶᠢᠨ		no	any_nominal	reflexive_possessive	-giyin	genitive after long vowel, colloquial	rare	explicit	no	inherit	
+acc_yi	case	detached	ᠶᠢ	ᠶᠢ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-yi	accusative after vowel or dropped n	common	explicit	no	inherit	
+acc_i	case	detached	ᠢ	ᠢ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-i	accusative after consonant	common	explicit	no	inherit	
+acc_gi	case	detached	ᠭᠢ	ᠭᠢ	ᠶᠢᠭᠢ(after diphthong)	no	any_nominal	reflexive_possessive	-gi	accusative after long vowel, colloquial	rare	explicit	no	inherit	
+dat_du	case	detached	ᠳᠤ	ᠳᠦ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-du/-dü	dative-locative after vowel, n, ng, l, m	common	explicit	no	inherit	
+dat_tu	case	detached	ᠲᠤ	ᠲᠦ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-tu/-tü	dative-locative after b, g, d, r, s	common	explicit	no	inherit	
+dat_dur	case	detached	ᠳᠤᠷ	ᠳᠦᠷ		no	any_nominal	reflexive_possessive,personal_possessive	-dur/-dür	dative-locative, literary, same distribution as -du	literary	explicit	no	inherit	
+dat_tur	case	detached	ᠲᠤᠷ	ᠲᠦᠷ		no	any_nominal	reflexive_possessive,personal_possessive	-tur/-tür	dative-locative, literary, same distribution as -tu	literary	explicit	no	inherit	
+dat_da	case	detached	ᠳᠠ	ᠳᠡ		no	any_nominal	reflexive_possessive	-da/-de	dative-locative, colloquial	rare	explicit	no	inherit	
+dat_ta	case	detached	ᠲᠠ	ᠲᠡ		no	any_nominal	reflexive_possessive	-ta/-te	dative-locative, colloquial after b, g, d, r, s	rare	explicit	no	inherit	
+dat_a	case	final	ᠠ	ᠡ		no	any_nominal	none	-a/-e	old dative-locative after consonant or i-diphthong	literary; written with MVS before the vowel	explicit	no	inherit	
+abl_aca	case	detached	ᠠᠴᠠ	ᠡᠴᠡ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-ača/-eče	ablative	common	explicit	no	inherit	
+abl_ca	case	detached	ᠴᠠ	ᠴᠡ		no	any_nominal	none	-ča/-če	ablative, pre-classical	archaic	explicit	no	inherit	
+abl_asa	case	final	ᠠᠰᠠ	ᠡᠰᠡ		no	any_nominal	none	-asa/-ese	ablative, colloquial	rare	explicit	no	inherit	
+ins_bar	case	detached	ᠪᠠᠷ	ᠪᠡᠷ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-bar/-ber	instrumental after vowel or dropped n	common	explicit	no	inherit	
+ins_iyar	case	detached	ᠢᠶᠠᠷ	ᠢᠶᠡᠷ		no	any_nominal	reflexive_possessive,personal_possessive,particle	-iyar/-iyer	instrumental after consonant	common	explicit	no	inherit	
+com_tai	case	detached	ᠲᠠᠢ	ᠲᠡᠢ		no	any_nominal	reflexive_possessive,personal_possessive,plural,case	-tai/-tei	comitative; stem-final n drops	common; also derivational (having)	explicit	yes	inherit	
+com_luga	case	detached	ᠯᠤᠭ᠎ᠠ	ᠯᠦᠭᠡ		no	any_nominal	reflexive_possessive	-luγa/-lüge	comitative, classical	literary; masculine form ends in MVS+a	explicit	no	inherit	
+com_la	case	final	ᠯᠠ	ᠯᠡ		no	any_nominal	reflexive_possessive	-la/-le	comitative, colloquial	rare	explicit	no	inherit	
+dir_urugu	case	detached	ᠤᠷᠤᠭᠤ	ᠤᠷᠤᠭᠤ	ᠷᠤᠤ(colloquial),ᠷᠦᠦ(colloquial feminine)	no	any_nominal	reflexive_possessive	uruγu	directive	common in modern texts	explicit	no	inherit	
+refl_ban	reflexive_possessive	detached	ᠪᠠᠨ	ᠪᠡᠨ		no	any_nominal	particle	-ban/-ben	reflexive-possessive after vowel	common	explicit	no	inherit	
+refl_iyan	reflexive_possessive	detached	ᠢᠶᠠᠨ	ᠢᠶᠡᠨ		no	any_nominal	particle	-iyan/-iyen	reflexive-possessive after consonant	common	explicit	no	inherit	
+refl_yugan	reflexive_possessive	detached	ᠶᠤᠭᠠᠨ	ᠶᠦᠭᠡᠨ		no	any_nominal	none	-yuγan/-yügen	reflexive-possessive, any stem	literary	explicit	no	inherit	
+refl_dagan	reflexive_possessive	detached	ᠳᠠᠭᠠᠨ	ᠳᠡᠭᠡᠨ		no	any_nominal	particle	-daγan/-degen	dative-locative + reflexive after vowel, n, ng, l, m	common	explicit	no	inherit	
+refl_tagan	reflexive_possessive	detached	ᠲᠠᠭᠠᠨ	ᠲᠡᠬᠡᠨ	ᠲᠡᠭᠡᠨ(rare variant)	no	any_nominal	particle	-taγan/-tegen	dative-locative + reflexive after b, g, d, r, s	common; feminine written with ᠬ after ᠲ (corpus 7063 vs 32)	explicit	no	inherit	
+refl_acagan	reflexive_possessive	detached	ᠠᠴᠠᠭᠠᠨ	ᠡᠴᠡᠭᠡᠨ		no	any_nominal	particle	-ačaγan/-ečegen	ablative + reflexive	common	explicit	no	inherit	
+refl_bariyan	reflexive_possessive	detached	ᠪᠠᠷᠢᠶᠠᠨ	ᠪᠡᠷᠢᠶᠡᠨ		no	any_nominal	particle	-bariyan/-beriyen	instrumental + reflexive after vowel	common	explicit	no	inherit	
+refl_iyariyan	reflexive_possessive	detached	ᠢᠶᠠᠷᠢᠶᠠᠨ	ᠢᠶᠡᠷᠢᠶᠡᠨ		no	any_nominal	particle	-iyariyan/-iyeriyen	instrumental + reflexive after consonant	common	explicit	no	inherit	
+refl_taigan	reflexive_possessive	detached	ᠲᠠᠶᠢᠭᠠᠨ	ᠲᠡᠶᠢᠭᠡᠨ	ᠲᠠᠢ ᠪᠠᠨ(two detached tokens)	no	any_nominal	none	-tayiγan/-teyigen	comitative + reflexive	common	explicit	no	inherit	
+refl_lagan	reflexive_possessive	final	ᠯᠠᠭᠠᠨ	ᠯᠡᠭᠡᠨ		no	any_nominal	none	-laγan/-legen	colloquial comitative + reflexive	rare	explicit	no	inherit	
+poss_minu	personal_possessive	detached	ᠮᠢᠨᠢ	ᠮᠢᠨᠢ		no	any_nominal	particle	minu	my (1sg possessive clitic)	common; also written ᠮᠢᠨᠤ	explicit	no	inherit	
+poss_cinu	personal_possessive	detached	ᠴᠢᠨᠢ	ᠴᠢᠨᠢ		no	any_nominal	particle	činu	your (2sg)	common; also written ᠴᠢᠨᠤ	explicit	no	inherit	
+poss_inu	personal_possessive	detached	ᠨᠢ	ᠨᠢ	ᠢᠨᠤ(literary)	no	any_nominal	particle	inu	his/her/its/their (3rd)	common	explicit	no	inherit	
+poss_manu	personal_possessive	detached	ᠮᠠᠨᠢ	ᠮᠠᠨᠢ		no	any_nominal	particle	manu	our	common; also written ᠮᠠᠨᠤ	explicit	no	inherit	
+poss_tanu	personal_possessive	detached	ᠲᠠᠨᠢ	ᠲᠠᠨᠢ		no	any_nominal	particle	tanu	your (pl/polite)	common; also written ᠲᠠᠨᠤ	explicit	no	inherit	
+poss_anu	personal_possessive	detached	ᠠᠨᠤ	ᠠᠨᠤ		no	any_nominal	none	anu	their (literary)	literary	explicit	no	inherit	
+poss_duni	personal_possessive	detached	ᠳᠤᠨᠢ	ᠳᠦᠨᠢ		no	any_nominal	particle	-du-ni	dative + 3rd possessive	common	explicit	no	inherit	
+poss_tuni	personal_possessive	detached	ᠲᠤᠨᠢ	ᠲᠦᠨᠢ		no	any_nominal	particle	-tu-ni	dative + 3rd possessive after b, g, d, r, s	common	explicit	no	inherit	
+poss_yini	personal_possessive	detached	ᠶᠢᠨᠢ	ᠶᠢᠨᠢ		no	any_nominal	none	-yi-ni	accusative + 3rd possessive	colloquial	explicit	no	inherit	
+pl_nar	plural	detached	ᠨᠠᠷ	ᠨᠡᠷ		no	noun_stem	case,reflexive_possessive,personal_possessive,plural	-nar/-ner	plural of persons/deities, after vowel	common	explicit	no	inherit	
+pl_nugud	plural	detached	ᠨᠤᠭᠤᠳ	ᠨᠦᠭᠦᠳ		no	noun_stem	case,reflexive_possessive,personal_possessive	-nuγud/-nügüd	plural, any stem	common	explicit	no	inherit	
+pl_ud	plural	detached	ᠤᠳ	ᠦᠳ		no	noun_stem	case,reflexive_possessive,personal_possessive	-ud/-üd	plural after consonant other than n	common	explicit	no	inherit	
+pl_gud	plural	final	ᠭᠤᠳ	ᠭᠦᠳ		no	noun_stem	case	-γud/-güd	plural after vowel or n, 17th c.	archaic	explicit	no	inherit	
+pl_s	plural	final	ᠰ	ᠰ		no	noun_stem	case,reflexive_possessive,personal_possessive	-s	plural after vowel; replaces final i of ai	common	explicit	yes	inherit	
+pl_d	plural	final	ᠳ	ᠳ		no	noun_stem	case,reflexive_possessive,personal_possessive	-d	plural replacing stem-final n, r, l, or after -či/-γči	common	explicit	yes	inherit	
+pl_cud	plural	final	ᠴᠤᠳ	ᠴᠦᠳ		no	noun_stem	case,reflexive_possessive,personal_possessive	-čud/-čüd	plural of human groups	common	explicit	no	inherit	
+pl_tan	plural	final	ᠲᠠᠨ	ᠲᠡᠨ		no	noun_stem	case,reflexive_possessive,personal_possessive	-tan/-ten	collective plural; plural of -tai	common	explicit	no	inherit	
+pl_n_ci	plural	final	ᠨ	ᠨ		no	noun_stem	case	-n	plural of -či/-γči agent nouns	common	explicit	no	inherit	
+pl_nad	plural	detached	ᠨᠠᠳ	ᠨᠡᠳ		no	noun_stem	case	-nad/-ned	plural, Secret History	archaic	explicit	no	inherit	
+pl_mad	plural	final	ᠮᠠᠳ	ᠮᠡᠳ		no	noun_stem	case	-mad/-med	collective plural, fossilized	rare	explicit	no	inherit	
+caus_ga	verb_voice	medial	ᠭᠠ	ᠭᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-γa-/-ge-	causative after vowel, l, r	common	explicit	no	inherit	
+caus_qa	verb_voice	medial	ᠬᠠ	ᠬᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-qa-/-ke-	causative after b, d, s	common	explicit	no	inherit	
+caus_gul	verb_voice	medial	ᠭᠤᠯ	ᠭᠦᠯ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-γul-/-gül-	causative after vowel	common	explicit	no	inherit	
+caus_lga	verb_voice	medial	ᠯᠭᠠ	ᠯᠭᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-lγa-/-lge-	causative after γa/ge-final stems	common	explicit	no	inherit	
+caus_aga	verb_voice	medial	ᠠᠭᠠ	ᠡᠭᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb	-aγa-/-ege-	causative after consonant (connecting vowel + γa)	common	explicit	no	inherit	
+caus_l	verb_voice	medial	ᠯ	ᠯ		no	verb_stem	verb_finite_tense,participle,converb	-l-	causative, pre-classical	archaic	explicit	no	inherit	
+pass_gda	verb_voice	medial	ᠭᠳᠠ	ᠭᠳᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-γda-/-gde-	passive after vowel or l	common	explicit	no	inherit	
+pass_da	verb_voice	medial	ᠳᠠ	ᠳᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-da-/-de-	passive after l	common	explicit	no	inherit	
+pass_ta	verb_voice	medial	ᠲᠠ	ᠲᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-ta-/-te-	passive after b, s, d, g, r	common	explicit	no	inherit	
+recip_ldu	verb_voice	medial	ᠯᠳᠤ	ᠯᠳᠦ		yes	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-ldu-/-ldü-	reciprocal	common	explicit	no	inherit	
+coop_lca	verb_voice	medial	ᠯᠴᠠ	ᠯᠴᠡ		yes	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-lča-/-lče-	cooperative	common	explicit	no	inherit	
+plur_caga	verb_voice	medial	ᠴᠠᠭᠠ	ᠴᠡᠭᠡ		yes	verb_stem	verb_aspect,verb_finite_tense,verb_mood,participle,converb	-čaγa-/-čege-	pluritative	common	explicit	no	inherit	
+asp_ciqa	verb_aspect	medial	ᠴᠢᠬᠠ	ᠴᠢᠬᠡ		no	verb_stem	verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-čiqa-/-čike-	perfective/completive	common	explicit	no	inherit	
+asp_ski	verb_aspect	medial	ᠰᠬᠢ	ᠰᠬᠢ		yes	verb_stem	verb_finite_tense,verb_mood,participle,converb	-ski-	momentary	common; suffixes after it take front forms regardless of stem (corpus 94%)	explicit+corpus	no	front	
+asp_l_iter	verb_aspect	medial	ᠯ	ᠯ		no	verb_stem	verb_finite_tense,participle,converb	-l-	iterative	rare	explicit	no	inherit	
+asp_ra_mid	verb_aspect	medial	ᠷᠠ	ᠷᠡ		no	verb_stem	verb_finite_tense,participle,converb	-ra-/-re-	middle voice	common	explicit	no	inherit	
+asp_lja	verb_aspect	medial	ᠯᠵᠠ	ᠯᠵᠡ		yes	verb_stem	verb_finite_tense,participle,converb	-lǰa-/-lǰe-	durative of motion	common	explicit	no	inherit	
+asp_balja	verb_aspect	medial	ᠪᠠᠯᠵᠠ	ᠪᠡᠯᠵᠡ		no	verb_stem	verb_finite_tense,participle,converb	-balǰa-/-belǰe-	durative	rare	explicit	no	inherit	
+asp_galja	verb_aspect	medial	ᠭᠠᠯᠵᠠ	ᠭᠡᠯᠵᠡ		no	verb_stem	verb_finite_tense,participle,converb	-γalǰa-/-gelǰe-	durative	common	explicit	no	inherit	
+asp_gana	verb_aspect	medial	ᠭᠠᠨᠠ	ᠭᠡᠨᠡ		no	verb_stem	verb_finite_tense,participle,converb	-γana-/-gene-	iterative	common	explicit	no	inherit	
+fin_na	verb_finite_tense	final	ᠨᠠ	ᠨᠡ		yes	verb_stem	particle	-na/-ne	present-future	common	explicit	no	inherit	
+fin_mui	verb_finite_tense	final	ᠮᠤᠢ	ᠮᠦᠢ	ᠮᠤᠤ(fused with interrogative)	yes	verb_stem	particle	-mui/-müi	present-future, classical	literary	explicit	no	inherit	
+fin_m	verb_finite_tense	final	ᠮ	ᠮ	ᠮᠤ(pre-classical)	yes	verb_stem	none	-m	present, pre-classical	archaic	explicit	no	inherit	
+fin_nam	verb_finite_tense	final	ᠨᠠᠮ	ᠨᠡᠮ		yes	verb_stem	particle	-nam/-nem	present	literary	explicit	no	inherit	
+fin_nai	verb_finite_tense	final	ᠨᠠᠢ	ᠨᠡᠢ	ᠨᠤᠤ(fused with interrogative)	yes	verb_stem	particle	-nai/-nei	present, popular	rare	explicit	no	inherit	
+fin_yu	verb_finite_tense	final	ᠶᠤ	ᠶᠦ		yes	verb_stem	particle	-yu/-yü	deductive present	literary	explicit	no	inherit	
+fin_ba	verb_finite_tense	final	ᠪᠠ	ᠪᠡ	ᠪᠤᠤ(fused with interrogative)	optional	verb_stem	particle	-ba/-be	past; connecting vowel only after b, r	common; connecting vowel only after stem-final b (corpus: after r 100% none, n>8000 both splits)	explicit+corpus	no	inherit	ᠪ
+fin_bai	verb_finite_tense	final	ᠪᠠᠢ	ᠪᠡᠢ		optional	verb_stem	particle	-bai/-bei	past	literary; connecting vowel only after stem-final b (corpus: after r 100% none, n>8000 both splits)	explicit+corpus	no	inherit	ᠪ
+fin_luga	verb_finite_tense	final	ᠯᠤᠭ᠎ᠠ	ᠯᠦᠭᠡ	ᠯᠤᠭᠠᠢ(pre-classical),ᠯᠠᠭ᠎ᠠ(pre-classical)	yes	verb_stem	particle	-luγa/-lüge	evidential past	literary	explicit	no	inherit	
+fin_la	verb_finite_tense	final	ᠯᠠ	ᠯᠡ	ᠯᠤᠤ(fused with interrogative)	yes	verb_stem	particle	-la/-le	past, modern	common	explicit	no	inherit	
+fin_lai	verb_finite_tense	final	ᠯᠠᠢ	ᠯᠡᠢ		yes	verb_stem	particle	-lai/-lei	past	common	explicit	no	inherit	
+fin_juqui	verb_finite_tense	final	ᠵᠤᠬᠤᠢ	ᠵᠦᠬᠦᠢ	ᠴᠤᠬᠤᠢ(after b, g, d, r, s),ᠴᠦᠬᠦᠢ(feminine after b, g, d, r, s)	no	verb_stem	particle	-ǰuqui/-ǰüküi	resultative past	literary	explicit	no	inherit	
+fin_jai	verb_finite_tense	final	ᠵᠠᠢ	ᠵᠡᠢ	ᠴᠠᠢ(after b, g, d, r, s),ᠴᠡᠢ(feminine after b, g, d, r, s)	no	verb_stem	particle	-ǰai/-ǰei	resultative past	common	explicit	no	inherit	
+fin_jugu	verb_finite_tense	final	ᠵᠤᠭᠤ	ᠵᠦᠭᠦ	ᠵᠤᠭᠤᠢ,ᠴᠤᠭᠤ,ᠴᠤᠭᠤᠢ	no	verb_stem	none	-ǰuγu/-ǰügü	resultative past, pre-classical	archaic	explicit	no	inherit	
+fin_jigai	verb_finite_tense	final	ᠵᠢᠭᠠᠢ	ᠵᠢᠭᠡᠢ		no	verb_stem	none	-ǰiγai/-ǰigei	past, ancient	archaic	explicit	no	inherit	
+fin_ji	verb_finite_tense	final	ᠵᠢ	ᠵᠢ	ᠴᠢ(after b, g, d, r, s)	no	verb_stem	particle	-ǰi/-či	resultative past, popular	common	explicit	no	inherit	
+imp_zero	verb_mood	final					no	verb_stem	particle	-Ø	imperative 2nd person	common	explicit	no	inherit	
+imp_gtun	verb_mood	final	ᠭᠲᠤᠨ	ᠭᠲᠦᠨ		yes	verb_stem	none	-γtun/-gtün	benedictive (polite plural imperative)	common	explicit	no	inherit	
+imp_dqun	verb_mood	final	ᠳᠬᠤᠨ	ᠳᠬᠦᠨ		yes	verb_stem	none	-dqun/-dkün	benedictive, pre-classical	archaic	explicit	no	inherit	
+imp_gtui	verb_mood	final	ᠭᠲᠤᠢ	ᠭᠲᠦᠢ		yes	verb_stem	none	-γtui/-gtüi	benedictive singular	rare	explicit	no	inherit	
+imp_garai	verb_mood	final	ᠭᠠᠷᠠᠢ	ᠭᠡᠷᠡᠢ		yes	verb_stem	none	-γarai/-gerei	prescriptive	common	explicit	no	inherit	
+imp_tugai	verb_mood	final	ᠲᠤᠭᠠᠢ	ᠲᠦᠭᠡᠢ		no	verb_stem	none	-tuγai/-tügei	3rd person imperative	common	explicit	no	inherit	
+imp_sugai	verb_mood	final	ᠰᠤᠭᠠᠢ	ᠰᠦᠭᠡᠢ		no	verb_stem	none	-suγai/-sügei	voluntative singular	common	explicit	no	inherit	
+imp_su	verb_mood	final	ᠰᠤ	ᠰᠦ		no	verb_stem	none	-su/-sü	voluntative, pre-classical	archaic	explicit	no	inherit	
+imp_ya	verb_mood	final	ᠶ᠎ᠠ	ᠶ᠎ᠡ		yes	verb_stem	none	-y-a/-y-e	voluntative plural	common; written with MVS	explicit	no	inherit	
+imp_gasai	verb_mood	final	ᠭᠠᠰᠠᠢ	ᠭᠡᠰᠡᠢ		yes	verb_stem	none	-γasai/-gesei	optative	literary	explicit	no	inherit	
+imp_gujai	verb_mood	final	ᠭᠤᠵᠠᠢ	ᠭᠦᠵᠡᠢ		yes	verb_stem	none	-γuǰai/-güǰei	dubitative	literary	explicit	no	inherit	
+imp_arai	verb_mood	final	ᠠᠷᠠᠢ	ᠡᠷᠡᠢ		no	verb_stem	none	-arai/-erei	prescriptive variant after consonant	rare	explicit	no	inherit	
+ptcp_qu	participle	final	ᠬᠤ	ᠬᠦ		no	verb_stem	case,reflexive_possessive,personal_possessive,plural,particle,deriv_noun_from_noun	-qu/-kü	future participle	common	explicit	no	inherit	
+ptcp_qui	participle	final	ᠬᠤᠢ	ᠬᠦᠢ		no	verb_stem	case,reflexive_possessive,personal_possessive,particle	-qui/-küi	future participle, nominal use	common	explicit	no	inherit	
+ptcp_qun	participle	final	ᠬᠤᠨ	ᠬᠦᠨ		no	verb_stem	case	-qun/-kün	plural of -qui, pre-classical	archaic	explicit	no	inherit	
+ptcp_gsan	participle	final	ᠭᠰᠠᠨ	ᠭᠰᠡᠨ		yes	verb_stem	case,reflexive_possessive,personal_possessive,plural,particle	-γsan/-gsen	perfect participle	common	explicit	no	inherit	
+ptcp_dag	participle	final	ᠳᠠᠭ	ᠳᠡᠭ		no	verb_stem	case,reflexive_possessive,personal_possessive,plural,particle	-daγ/-deg	habitual participle	common; no connecting vowel after consonants (corpus 100%, n>20000 both splits)	explicit+corpus	no	inherit	
+ptcp_gci	participle	final	ᠭᠴᠢ	ᠭᠴᠢ		yes	verb_stem	case,reflexive_possessive,personal_possessive,plural,particle	-γči/-gči	agent participle	common	explicit	no	inherit	
+ptcp_ga	participle	final	ᠭ᠎ᠠ	ᠭᠡ	ᠭᠠᠢ(pre-classical)	no	verb_stem	case,particle	-γa/-ge	imperfective participle	common; masculine written with MVS	explicit	no	inherit	
+ptcp_i	participle	final	ᠢ	ᠢ		yes	verb_stem	none	-i	present participle, few verbs	rare	explicit	no	inherit	
+ptcp_mar	participle	final	ᠮᠠᠷ	ᠮᠡᠷ		yes	verb_stem	case,particle	-mar/-mer	potential participle	common	explicit	no	inherit	
+ptcp_magar	participle	final	ᠮᠠᠭᠠᠷ	ᠮᠡᠭᠡᠷ		yes	verb_stem	case,particle	-maγar/-meger	potential participle	common	explicit	no	inherit	
+ptcp_usitai	participle	final	ᠤᠰᠢᠲᠠᠢ	ᠦᠰᠢᠲᠡᠢ		no	verb_stem	case	-usitai/-üsitei	necessitative	common	explicit	no	inherit	
+cvb_n	converb	final	ᠨ	ᠨ		yes	verb_stem	particle	-n	modal converb	common	explicit	no	inherit	
+cvb_ju	converb	final	ᠵᠤ	ᠵᠦ		no	verb_stem	particle	-ǰu/-ǰü	imperfective converb after vowel, l	common	explicit	no	inherit	
+cvb_cu	converb	final	ᠴᠤ	ᠴᠦ		no	verb_stem	particle	-ču/-čü	imperfective converb after b, g, d, r, s	common	explicit	no	inherit	
+cvb_ji	converb	final	ᠵᠢ	ᠵᠢ	ᠴᠢ(after b, g, d, r, s)	no	verb_stem	particle	-ǰi/-či	imperfective converb, non-classical	rare	explicit	no	inherit	
+cvb_gad	converb	final	ᠭᠠᠳ	ᠭᠡᠳ		yes	verb_stem	particle	-γad/-ged	perfective converb	common	explicit	no	inherit	
+cvb_basu	converb	final	ᠪᠠᠰᠤ	ᠪᠡᠰᠦ		optional	verb_stem	particle	-basu/-besü	conditional converb; connecting vowel after b, r	common; connecting vowel only after stem-final b (corpus: after r 100% none, n>8000 both splits)	explicit+corpus	no	inherit	ᠪ
+cvb_bal	converb	final	ᠪᠠᠯ	ᠪᠡᠯ	ᠪᠠᠯᠠ(popular),ᠪᠡᠯᠡ(popular feminine)	optional	verb_stem	particle	-bal/-bel	conditional converb, modern	common; connecting vowel only after stem-final b (corpus: after r 100% none, n>8000 both splits)	explicit+corpus	no	inherit	ᠪ
+cvb_gasu	converb	final	ᠭᠠᠰᠤ	ᠭᠡᠰᠦ		yes	verb_stem	none	-γasu/-gesü	conditional converb, popular	rare	explicit	no	inherit	
+cvb_bacu	converb	final	ᠪᠠᠴᠤ	ᠪᠡᠴᠦ	ᠪᠠᠴᠢ(popular),ᠪᠡᠴᠢ(popular feminine)	optional	verb_stem	particle	-baču/-bečü	concessive converb	common; connecting vowel only after stem-final b (corpus: after r 100% none, n>8000 both splits)	explicit+corpus	no	inherit	ᠪ
+cvb_tala	converb	final	ᠲᠠᠯ᠎ᠠ	ᠲᠡᠯ᠎ᠡ		no	verb_stem	particle	-tala/-tele	terminative converb	common; written with MVS	explicit	no	inherit	
+cvb_gsagar	converb	final	ᠭᠰᠠᠭᠠᠷ	ᠭᠰᠡᠭᠡᠷ		yes	verb_stem	particle	-γsaγar/-gseger	abtemporal converb	common	explicit	no	inherit	
+cvb_magca	converb	final	ᠮᠠᠭᠴᠠ	ᠮᠡᠭᠴᠡ	ᠮᠠᠴᠢ(colloquial),ᠮᠡᠴᠢ(colloquial feminine)	yes	verb_stem	particle	-maγča/-megče	contemporal converb	common	explicit	no	inherit	
+cvb_qula	converb	final	ᠬᠤᠯᠠ	ᠬᠦᠯᠡ		no	verb_stem	particle	-qula/-küle	successive converb	common	explicit	no	inherit	
+cvb_ra	converb	final	ᠷ᠎ᠠ	ᠷ᠎ᠡ		yes	verb_stem	particle	-ra/-re	final converb	common; written with MVS	explicit	no	inherit	
+cvb_run	converb	final	ᠷᠤᠨ	ᠷᠦᠨ		yes	verb_stem	none	-run/-rün	preparative converb	literary	explicit	no	inherit	
+cvb_ngguta	converb	final	ᠩᠭᠤᠲᠠ	ᠩᠭᠦᠲᠡ		no	verb_stem	particle	-ngγuta/-nggüte	immediate converb	common	explicit	no	inherit	
+cvb_mancin	converb	final	ᠮᠠᠨᠵᠢᠨ	ᠮᠡᠨᠵᠢᠨ		yes	verb_stem	particle	-manǰin/-menǰin	converb (as soon as)	rare	explicit	no	inherit	
+cvb_quya	converb	final	ᠬᠤᠶ᠎ᠠ	ᠬᠦᠶ᠎ᠡ		no	verb_stem	none	-quy-a/-küy-e	purposive converb	rare; written with MVS	explicit	no	inherit	
+dvn_l	deriv_noun_from_verb	final	ᠯ	ᠯ		yes	verb_stem	case,reflexive_possessive,personal_possessive,plural,deriv_noun_from_noun,deriv_verb_from_noun	-l	action noun	common	explicit	no	inherit	
+dvn_lta	deriv_noun_from_verb	final	ᠯᠲᠠ	ᠯᠲᠡ		yes	verb_stem	case,reflexive_possessive,personal_possessive,plural,deriv_noun_from_noun	-lta/-lte	action/result noun	common	explicit	no	inherit	
+dvn_lga	deriv_noun_from_verb	final	ᠯᠭ᠎ᠠ	ᠯᠭᠡ		yes	verb_stem	case,reflexive_possessive,personal_possessive,plural,deriv_noun_from_noun	-lγa/-lge	action/result noun	common; masculine written with MVS	explicit	no	inherit	
+dvn_ga	deriv_noun_from_verb	final	ᠭ᠎ᠠ	ᠭᠡ		no	verb_stem	case,reflexive_possessive,personal_possessive,plural,deriv_noun_from_noun	-γa/-ge	result noun	common; masculine written with MVS	explicit	no	inherit	
+dvn_g	deriv_noun_from_verb	final	ᠭ	ᠭ		no	verb_stem	case,reflexive_possessive,personal_possessive,plural,deriv_noun_from_noun	-γ/-g	result noun	common	explicit	no	inherit	
+dvn_gaci	deriv_noun_from_verb	final	ᠭᠠᠴᠢ	ᠭᠡᠴᠢ		no	verb_stem	case,plural	-γači/-geči	agent noun	common	explicit	no	inherit	
+dvn_gai	deriv_noun_from_verb	final	ᠭᠠᠢ	ᠭᠡᠢ	ᠬᠠᠢ(after r-stems),ᠬᠡᠢ(feminine after r-stems)	no	verb_stem	case	-γai/-gei	adjective noun	common	explicit	no	inherit	
+dvn_gan	deriv_noun_from_verb	final	ᠭᠠᠨ	ᠭᠡᠨ		no	verb_stem	case,plural	-γan/-gen	result noun	common	explicit	no	inherit	
+dvn_gar	deriv_noun_from_verb	final	ᠭᠠᠷ	ᠭᠡᠷ	ᠭᠢᠷ(after i-stems)	no	verb_stem	case	-γar/-ger	quality noun	common	explicit	no	inherit	
+dvn_gasun	deriv_noun_from_verb	final	ᠭᠠᠰᠤᠨ	ᠭᠡᠰᠦᠨ		no	verb_stem	case,plural	-γasun/-gesün	object noun	common	explicit	no	inherit	
+dvn_gu	deriv_noun_from_verb	final	ᠭᠤ	ᠭᠦ		no	verb_stem	case	-γu/-gü	quality noun	common	explicit	no	inherit	
+dvn_gul	deriv_noun_from_verb	final	ᠭᠤᠯ	ᠭᠦᠯ		no	verb_stem	case,plural	-γul/-gül	agent/instrument noun	common	explicit	no	inherit	
+dvn_gun	deriv_noun_from_verb	final	ᠭᠤᠨ	ᠭᠦᠨ		no	verb_stem	case	-γun/-gün	quality noun	common	explicit	no	inherit	
+dvn_gur	deriv_noun_from_verb	final	ᠭᠤᠷ	ᠭᠦᠷ	ᠭᠤᠯ(dissimilation with r),ᠭᠦᠯ(feminine dissimilation)	no	verb_stem	case,plural	-γur/-gür	instrument noun	common	explicit	no	inherit	
+dvn_guri	deriv_noun_from_verb	final	ᠭᠤᠷᠢ	ᠭᠦᠷᠢ	ᠭᠤᠯᠢ(dissimilation with r)	no	verb_stem	case,plural	-γuri/-güri	instrument/place noun	common	explicit	no	inherit	
+dvn_qulang	deriv_noun_from_verb	final	ᠬᠤᠯᠠᠩ	ᠬᠦᠯᠡᠩ		no	verb_stem	case	-qulang/-küleng	abstract noun	common	explicit	no	inherit	
+dvn_ja	deriv_noun_from_verb	final	ᠵᠠ	ᠵᠡ		no	verb_stem	case,plural	-ǰa/-ǰe	result noun	common	explicit	no	inherit	
+dvn_lang	deriv_noun_from_verb	final	ᠯᠠᠩ	ᠯᠡᠩ		no	verb_stem	case	-lang/-leng	abstract noun	common	explicit	no	inherit	
+dvn_li	deriv_noun_from_verb	final	ᠯᠢ	ᠯᠢ		no	verb_stem	case	-li	object noun	rare	explicit	no	inherit	
+dvn_m	deriv_noun_from_verb	final	ᠮ	ᠮ		yes	verb_stem	case,plural,deriv_noun_from_noun	-m	result noun	common	explicit	no	inherit	
+dvn_ma	deriv_noun_from_verb	final	ᠮ᠎ᠠ	ᠮᠡ		yes	verb_stem	case	-ma/-me	adjective noun	common; masculine written with MVS	explicit	no	inherit	
+dvn_mag	deriv_noun_from_verb	final	ᠮᠠᠭ	ᠮᠡᠭ		yes	verb_stem	case	-maγ/-meg	result noun	common	explicit	no	inherit	
+dvn_magai	deriv_noun_from_verb	final	ᠮᠠᠭᠠᠢ	ᠮᠡᠭᠡᠢ	ᠮᠬᠠᠢ,ᠮᠬᠡᠢ	yes	verb_stem	case	-maγai/-megei	propensity adjective	common	explicit	no	inherit	
+dvn_mal	deriv_noun_from_verb	final	ᠮᠠᠯ	ᠮᠡᠯ		yes	verb_stem	case,plural	-mal/-mel	resultative adjective	common	explicit	no	inherit	
+dvn_mi	deriv_noun_from_verb	final	ᠮᠢ	ᠮᠢ		yes	verb_stem	case	-mi	instrument noun	rare	explicit	no	inherit	
+dvn_mji	deriv_noun_from_verb	final	ᠮᠵᠢ	ᠮᠵᠢ		yes	verb_stem	case,plural,deriv_noun_from_noun	-mǰi	abstract noun	common	explicit	no	inherit	
+dvn_msar	deriv_noun_from_verb	final	ᠮᠰᠠᠷ	ᠮᠰᠡᠷ		yes	verb_stem	none	-msar/-mser	with negative ügei	common	explicit	no	inherit	
+dvn_msig	deriv_noun_from_verb	final	ᠮᠰᠢᠭ	ᠮᠰᠢᠭ	ᠮᠰᠢᠭᠲᠠᠢ,ᠮᠰᠢᠭᠲᠡᠢ	yes	verb_stem	case	-msiγ/-msig	quality noun	common	explicit	no	inherit	
+dvn_mta	deriv_noun_from_verb	final	ᠮᠲᠠ	ᠮᠲᠡ		yes	verb_stem	case	-mta/-mte	object noun	rare	explicit	no	inherit	
+dvn_n	deriv_noun_from_verb	final	ᠨ	ᠨ		no	verb_stem	case	-n	quality noun	common	explicit	no	inherit	
+dvn_ng	deriv_noun_from_verb	final	ᠩ	ᠩ		no	verb_stem	case	-ng	result noun	rare	explicit	no	inherit	
+dvn_nggui	deriv_noun_from_verb	final	ᠩᠭᠤᠢ	ᠩᠭᠦᠢ		no	verb_stem	case	-ngγui/-nggüi	abstract noun	common	explicit	no	inherit	
+dvn_r	deriv_noun_from_verb	final	ᠷ	ᠷ		yes	verb_stem	case	-r	result noun	rare	explicit	no	inherit	
+dvn_ri	deriv_noun_from_verb	final	ᠷᠢ	ᠷᠢ		no	verb_stem	case	-ri	object noun	common	explicit	no	inherit	
+dvn_sun	deriv_noun_from_verb	final	ᠰᠤᠨ	ᠰᠦᠨ		no	verb_stem	case,plural	-sun/-sün	object noun	common	explicit	no	inherit	
+dvn_si	deriv_noun_from_verb	final	ᠰᠢ	ᠰᠢ		yes	verb_stem	case,plural	-si	object noun; also with negative ügei	common	explicit	no	inherit	
+dvn_buri	deriv_noun_from_verb	final	ᠪᠤᠷᠢ	ᠪᠦᠷᠢ	ᠮᠤᠷᠢ(after l)	no	verb_stem	case,plural	-buri/-büri	manner noun	common	explicit	no	inherit	
+dvn_ca	deriv_noun_from_verb	final	ᠴᠠ	ᠴᠡ		no	verb_stem	case,plural	-ča/-če	agent/result noun	common	explicit	no	inherit	
+dvn_dal	deriv_noun_from_verb	final	ᠳᠠᠯ	ᠳᠡᠯ	ᠲᠠᠯ(after r),ᠲᠡᠯ(feminine after r)	no	verb_stem	case,plural	-dal/-del	abstract noun	common	explicit	no	inherit	
+dvn_dasu	deriv_noun_from_verb	final	ᠳᠠᠰᠤ	ᠳᠡᠰᠦ		no	verb_stem	case	-dasu/-desü	object noun	common	explicit	no	inherit	
+dvn_dun	deriv_noun_from_verb	final	ᠳᠤᠨ	ᠳᠦᠨ		no	verb_stem	case	-dun/-dün	result noun	rare	explicit	no	inherit	
+dnn_ci	deriv_noun_from_noun	final	ᠴᠢ	ᠴᠢ		no	noun_stem	case,plural,deriv_verb_from_noun	-či	agent/occupation; final n drops	common	explicit	yes	inherit	
+dnn_cin	deriv_noun_from_noun	final	ᠴᠢᠨ	ᠴᠢᠨ		no	noun_stem	case,plural	-čin	agent (collective)	common	explicit	no	inherit	
+dnn_tan	deriv_noun_from_noun	final	ᠲᠠᠨ	ᠲᠡᠨ		no	noun_stem	case,plural	-tan/-ten	collective (having); final n drops	common	explicit	yes	inherit	
+dnn_tai	deriv_noun_from_noun	final	ᠲᠠᠢ	ᠲᠡᠢ		no	noun_stem	case,plural,deriv_verb_from_noun	-tai/-tei	having; final n drops	common	explicit	yes	inherit	
+dnn_tu	deriv_noun_from_noun	final	ᠲᠤ	ᠲᠦ		no	noun_stem	case,plural	-tu/-tü	having; final n drops	common	explicit	yes	inherit	
+dnn_du	deriv_noun_from_noun	final	ᠳᠤ	ᠳᠦ		no	noun_stem	case	-du/-dü	quality; final n drops	common	explicit	yes	inherit	
+dnn_lig	deriv_noun_from_noun	final	ᠯᠢᠭ	ᠯᠢᠭ		no	noun_stem	case,plural	-liγ/-lig	abundance/place; final n drops	common	explicit	yes	inherit	
+dnn_ki	deriv_noun_from_noun	final	ᠬᠢ	ᠬᠢ		no	any_nominal	case,plural	-ki	belonging to (after genitive)	common	explicit	no	inherit	
+dnn_daki	deriv_noun_from_noun	detached	ᠳᠠᠬᠢ	ᠳᠡᠬᠢ	ᠲᠠᠬᠢ(after b, g, d, r, s),ᠲᠡᠬᠢ(feminine after b, g, d, r, s)	no	any_nominal	case,plural	-daki/-deki	located in	common	explicit	no	inherit	
+dnn_qan	deriv_noun_from_noun	final	ᠬᠠᠨ	ᠬᠡᠨ		no	any_nominal	case,plural	-qan/-ken	diminutive; final n drops	common	explicit	yes	inherit	
+dnn_cud	deriv_noun_from_noun	final	ᠴᠤᠳ	ᠴᠦᠳ		no	noun_stem	case	-čud/-čüd	group of people	common	explicit	no	inherit	
+dnn_jin	deriv_noun_from_noun	final	ᠵᠢᠨ	ᠵᠢᠨ		no	noun_stem	case	-ǰin	feminine/ethnonym; final n drops	common	explicit	yes	inherit	
+dnn_gcin	deriv_noun_from_noun	final	ᠭᠴᠢᠨ	ᠭᠴᠢᠨ		no	noun_stem	case	-γčin/-gčin	feminine of colors; final consonant drops	common	explicit	no	inherit	
+dnn_rqag	deriv_noun_from_noun	final	ᠷᠬᠠᠭ	ᠷᠬᠡᠭ		no	noun_stem	case	-rqaγ/-rkeg	abundance; final consonant drops	common	explicit	no	inherit	
+dnn_mtagai	deriv_noun_from_noun	final	ᠮᠲᠠᠭᠠᠢ	ᠮᠲᠡᠭᠡᠢ		no	noun_stem	case	-mtaγai/-mtegei	propensity	common	explicit	no	inherit	
+dnn_sag	deriv_noun_from_noun	final	ᠰᠠᠭ	ᠰᠡᠭ		no	noun_stem	case	-saγ/-seg	fondness; final n drops	common	explicit	yes	inherit	
+dnn_bci	deriv_noun_from_noun	final	ᠪᠴᠢ	ᠪᠴᠢ		no	noun_stem	case	-bči	cover for; final n drops	common	explicit	yes	inherit	
+dnn_bir	deriv_noun_from_noun	final	ᠪᠢᠷ	ᠪᠢᠷ		no	noun_stem	case	-bir	color approximation	rare	explicit	no	inherit	
+dnn_bki	deriv_noun_from_noun	final	ᠪᠬᠢ	ᠪᠬᠢ		no	noun_stem	case	-bki	quality	rare	explicit	no	inherit	
+dnn_btur	deriv_noun_from_noun	final	ᠪᠲᠤᠷ	ᠪᠲᠦᠷ		no	noun_stem	case	-btur/-btür	color approximation	common	explicit	no	inherit	
+dnn_bur	deriv_noun_from_noun	final	ᠪᠤᠷ	ᠪᠦᠷ		no	noun_stem	case	-bur/-bür	color approximation	common	explicit	no	inherit	
+dnn_car	deriv_noun_from_noun	final	ᠴᠠᠷ	ᠴᠡᠷ		no	noun_stem	case	-čar/-čer	approximation; also adverb	rare	explicit	no	inherit	
+dnn_cu	deriv_noun_from_noun	final	ᠴᠤ	ᠴᠦ		no	noun_stem	case	-ču/-čü	person noun	rare	explicit	no	inherit	
+dnn_gali	deriv_noun_from_noun	final	ᠭᠠᠯᠢ	ᠭᠡᠯᠢ		no	noun_stem	case	-γali/-geli	kinship	rare	explicit	no	inherit	
+dnn_gana	deriv_noun_from_noun	final	ᠭᠠᠨ᠎ᠠ	ᠭᠡᠨᠡ		no	noun_stem	case	-γana/-gene	animal/plant name; final n drops	rare	explicit	yes	inherit	
+dnn_gtai	deriv_noun_from_noun	final	ᠭᠲᠠᠢ	ᠭᠲᠡᠢ		no	noun_stem	case	-γtai/-gtei	having; final n drops	common	explicit	yes	inherit	
+dnn_gui	deriv_noun_from_noun	final	ᠭᠤᠢ	ᠭᠦᠢ		no	noun_stem	case	-γui/-güi	kinship	rare	explicit	no	inherit	
+dnn_qai	deriv_noun_from_noun	final	ᠬᠠᠢ	ᠬᠡᠢ		no	noun_stem	case	-qai/-kei	quality	common	explicit	no	inherit	
+dnn_lang	deriv_noun_from_noun	final	ᠯᠠᠩ	ᠯᠡᠩ		no	noun_stem	case	-lang/-leng	quality; final n drops	rare	explicit	yes	inherit	
+dnn_ljin	deriv_noun_from_noun	final	ᠯᠵᠢᠨ	ᠯᠵᠢᠨ		no	noun_stem	case	-lǰin	plant name; final n drops	rare	explicit	yes	inherit	
+dnn_lun	deriv_noun_from_noun	final	ᠯᠤᠨ	ᠯᠦᠨ		no	noun_stem	case	-lun/-lün	name forming; final n drops	rare	explicit	yes	inherit	
+dnn_mag	deriv_noun_from_noun	final	ᠮᠠᠭ	ᠮᠡᠭ		no	noun_stem	case	-maγ/-meg	diminutive	rare	explicit	no	inherit	
+dnn_msug	deriv_noun_from_noun	final	ᠮᠰᠤᠭ	ᠮᠰᠦᠭ		no	noun_stem	case	-msuγ/-msüg	propensity	rare	explicit	no	inherit	
+dnn_ncar	deriv_noun_from_noun	final	ᠨᠴᠠᠷ	ᠨᠴᠡᠷ		no	noun_stem	case	-nčar/-nčer	kinship	rare	explicit	no	inherit	
+dnn_nggui	deriv_noun_from_noun	final	ᠩᠭᠤᠢ	ᠩᠭᠦᠢ		no	noun_stem	case	-ngγui/-nggüi	abstract	common	explicit	no	inherit	
+dnn_sar	deriv_noun_from_noun	final	ᠰᠠᠷ	ᠰᠡᠷ		no	noun_stem	case	-sar/-ser	quality	rare	explicit	no	inherit	
+dnn_sun	deriv_noun_from_noun	final	ᠰᠤᠨ	ᠰᠦᠨ		no	noun_stem	case	-sun/-sün	object; final n drops	rare	explicit	yes	inherit	
+dnv_la	deriv_verb_from_noun	medial_or_final	ᠯᠠ	ᠯᠡ	ᠨᠠ(after ng, m),ᠨᠡ(feminine after ng, m)	no	noun_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-la-/-le-	verbalizer	common	explicit	no	inherit	
+dnv_cila	deriv_verb_from_noun	medial_or_final	ᠴᠢᠯᠠ	ᠴᠢᠯᠡ		no	noun_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-čila-/-čile-	verbalizer (treat as)	common	explicit	no	inherit	
+dnv_d	deriv_verb_from_noun	medial_or_final	ᠳ	ᠳ		no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-d-	become	common	explicit	no	inherit	
+dnv_da	deriv_verb_from_noun	medial_or_final	ᠳᠠ	ᠳᠡ		no	noun_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-da-/-de-	verbalizer	common	explicit	no	inherit	
+dnv_ji	deriv_verb_from_noun	medial_or_final	ᠵᠢ	ᠵᠢ		no	noun_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-ǰi-	become	common	explicit	no	inherit	
+dnv_jira	deriv_verb_from_noun	medial_or_final	ᠵᠢᠷᠠ	ᠵᠢᠷᠡ		no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-ǰira-/-ǰire-	become	common	explicit	no	inherit	
+dnv_ra	deriv_verb_from_noun	medial_or_final	ᠷᠠ	ᠷᠡ		no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-ra-/-re-	become (dissimilates to -la- after r)	common	explicit	no	inherit	
+dnv_rqa	deriv_verb_from_noun	medial_or_final	ᠷᠬᠠ	ᠷᠬᠡ		no	noun_stem	verb_finite_tense,participle,converb,deriv_noun_from_verb	-rqa-/-rke-	boast of; final consonant drops	common	explicit	no	inherit	
+dnv_si	deriv_verb_from_noun	medial_or_final	ᠰᠢ	ᠰᠢ		no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-si-	become	common	explicit	no	inherit	
+dnv_siya	deriv_verb_from_noun	medial_or_final	ᠰᠢᠶᠠ	ᠰᠢᠶᠡ		no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-siya-/-siye-	regard as	common	explicit	no	inherit	
+dnv_ta	deriv_verb_from_noun	medial_or_final	ᠲᠠ	ᠲᠡ	ᠲᠤ,ᠲᠦ	no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-ta-/-te-	become affected by	common	explicit	no	inherit	
+num_dugar	numeral	final	ᠳᠤᠭᠠᠷ	ᠳᠦᠭᠡᠷ		no	numeral	case,plural,deriv_noun_from_noun	-duγar/-düger	ordinal	common	explicit	no	inherit	
+num_gula	numeral	final	ᠭᠤᠯᠠ	ᠭᠦᠯᠡ	ᠭᠤᠯᠠᠨ,ᠭᠦᠯᠡᠨ	no	numeral	case,reflexive_possessive	-γula/-güle	collective; final consonant/γan drops	common	explicit	yes	inherit	
+num_gad	numeral	final	ᠭᠠᠳ	ᠭᠡᠳ		no	numeral	case	-γad/-ged	distributive/approximate; final consonant/γan drops	common	explicit	yes	inherit	
+num_ta	numeral	final	ᠲᠠ	ᠲᠡ		no	numeral	none	-ta/-te	multiplicative	common	explicit	no	inherit	
+num_qan	numeral	final	ᠬᠠᠨ	ᠬᠡᠨ		no	numeral	case	-qan/-ken	diminutive numeral	common	explicit	no	inherit	
+adv_car	particle	final	ᠴᠠᠷ	ᠴᠡᠷ		no	any_nominal	none	-čar/-čer	adverb of manner	rare	explicit	no	inherit	
+adv_gsi	particle	final	ᠭᠰᠢ	ᠭᠰᠢ	ᠰᠢ	no	any_nominal	none	-γsi/-gsi	directional adverb	common	explicit	no	inherit	
+adv_gur	particle	final	ᠭᠤᠷ	ᠭᠦᠷ		no	any_nominal	none	-γur/-gür	locative adverb	common	explicit	no	inherit	
+adv_ru	particle	final	ᠷᠤ	ᠷᠦ		no	any_nominal	none	-ru/-rü	directional adverb/postposition	common	explicit	no	inherit	
+prt_cu	particle	detached	ᠴᠤ	ᠴᠦ		no	any_nominal	none	ču	also/even	common	explicit	no	inherit	
+prt_uu	particle	detached	ᠤᠤ	ᠦᠦ		no	any_nominal	none	uu/üü	interrogative	common	explicit	no	inherit	
+prt_bui	particle	detached	ᠪᠤᠢ	ᠪᠤᠢ		no	any_nominal	none	bui	interrogative/existential	common	explicit	no	inherit	
+prt_bar	particle	detached	ᠪᠡᠷ	ᠪᠡᠷ		no	any_nominal	none	ber	emphatic/conjunctive	literary	explicit	no	inherit	
+prt_la	particle	detached	ᠯᠠ	ᠯᠡ	ᠡᠯᠡ(literary)	no	any_nominal	none	la/le	restrictive	common	explicit	no	inherit	
+prt_ja	particle	detached	ᠵ᠎ᠠ	ᠵ᠎ᠡ		no	any_nominal	none	ǰ-a	modal (perhaps)	literary; written with MVS	explicit	no	inherit	
+prt_ku	particle	detached	ᠬᠦ	ᠬᠦ		no	any_nominal	none	kü	emphatic	literary	explicit	no	inherit	
+prt_a	particle	detached	ᠠ	ᠠ		no	any_nominal	none	a	vocative	literary	explicit	no	inherit	
+prt_da	particle	detached	ᠳᠠ	ᠳᠠ		no	any_nominal	none	da	emphatic, colloquial	common; written with FVS1 on d	explicit	no	inherit	
+prt_aji	particle	detached	ᠠᠵᠢ	ᠠᠵᠢ	ᠠᠵᠠᠢ	no	any_nominal	none	aǰi	evidential copula	literary	explicit	no	inherit	
+prt_ugei	particle	detached	ᠦᠭᠡᠢ	ᠦᠭᠡᠢ		no	any_nominal	case,reflexive_possessive	ügei	negative	common	explicit	no	inherit	
+prt_busu	particle	detached	ᠪᠤᠰᠤ	ᠪᠤᠰᠤ	ᠪᠢᠰᠢ	no	any_nominal	none	busu	negative copula	common	explicit	no	inherit	
+ptcp_gadui	participle	final	ᠭᠠᠳᠤᠢ	ᠭᠡᠳᠦᠢ		yes	verb_stem	case,particle	-γadui/-gedüi	negative participle (not yet)	common	explicit	no	inherit	
+ptcp_gsad	participle	final	ᠭᠰᠠᠳ	ᠭᠰᠡᠳ		yes	verb_stem	case,reflexive_possessive,personal_possessive	-γsad/-gsed	plural of -γsan (n replaced by d)	common	explicit	no	inherit	
+prt_sig	particle	detached	ᠰᠢᠭ	ᠰᠢᠭ		no	any_nominal	case	sig	like, similar to (postposition)	common	explicit	no	inherit	
+prt_siu	particle	detached	ᠰᠢᠤ	ᠰᠢᠦ		no	any_nominal	none	siu	assertive (you know)	common	explicit	no	inherit	
+dnv_ca	deriv_verb_from_noun	medial_or_final	ᠴᠠ	ᠴᠡ		no	noun_stem	verb_voice,verb_finite_tense,participle,converb,deriv_noun_from_verb	-ča-/-če-	verbalizer (relate to)	corpus support 149 stems, needs review	corpus	no	inherit	

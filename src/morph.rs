@@ -202,6 +202,8 @@ pub struct SuffixRule {
     pub harmony_front_after: bool,
     /// 使用频度先验：0 常用，1 书面语，2 罕用，3 古体。
     pub rarity: u8,
+    /// connect 为 optional 时，只有词干末字母在此集合内才出现连接元音（空表示不限）。
+    pub connect_after: Vec<char>,
 }
 
 #[derive(Clone, Debug)]
@@ -209,6 +211,99 @@ struct Form {
     letters: Vec<char>,
     gender: Gender,
     rule: usize,
+    /// 允许的前一字母集合（由表中 "after …" 条件解析得到）；None 表示不限。
+    prev_allowed: Option<Vec<char>>,
+}
+
+const CONSONANTS: &str = "ᠨᠩᠪᠫᠬᠭᠮᠯᠰᠱᠲᠳᠴᠵᠶᠷᠸᠹᠺᠻᠼᠽᠾᠿᡀᡁᡂ";
+const VOWEL_LETTERS: &str = "ᠠᠡᠢᠣᠤᠥᠦᠧ";
+
+/// 解析 "after vowel, n, ng, l, m" / "after consonant other than n" 一类条件为前字母集合。
+fn parse_prev_condition(text: &str) -> Option<Vec<char>> {
+    let idx = text.find("after ")?;
+    let rest = &text[idx + 6..];
+    let rest = rest.split(|c| c == ';' || c == ')').next().unwrap_or("");
+    let (main, excluded) = match rest.find("other than") {
+        Some(i) => (&rest[..i], &rest[i + 10..]),
+        None => (rest, ""),
+    };
+    let mut set: Vec<char> = Vec::new();
+    let mut recognized = false;
+    for tok in main.split(|c: char| c == ',' || c == '/' || c.is_whitespace()) {
+        let tok = tok.trim_matches(|c: char| !c.is_alphanumeric() && c != '-');
+        match tok {
+            "" | "or" | "and" | "stem" | "stems" | "the" | "retained" | "dropped" | "final"
+            | "stem-final" => {}
+            "vowel" | "vowels" | "diphthong" | "diphthongs" | "long" => {
+                set.extend(VOWEL_LETTERS.chars());
+                recognized = true;
+            }
+            "consonant" | "consonants" => {
+                set.extend(CONSONANTS.chars());
+                recognized = true;
+            }
+            "n" => {
+                set.push('ᠨ');
+                recognized = true;
+            }
+            "ng" => {
+                set.push('ᠩ');
+                recognized = true;
+            }
+            "l" => {
+                set.push('ᠯ');
+                recognized = true;
+            }
+            "m" => {
+                set.push('ᠮ');
+                recognized = true;
+            }
+            "b" => {
+                set.push('ᠪ');
+                recognized = true;
+            }
+            "g" | "γ" => {
+                set.push('ᠭ');
+                recognized = true;
+            }
+            "d" => {
+                set.push('ᠳ');
+                recognized = true;
+            }
+            "r" | "r-stems" => {
+                set.push('ᠷ');
+                recognized = true;
+            }
+            "s" => {
+                set.push('ᠰ');
+                recognized = true;
+            }
+            "t" => {
+                set.push('ᠲ');
+                recognized = true;
+            }
+            "i" | "i-stems" => {
+                set.push('ᠢ');
+                recognized = true;
+            }
+            "q" | "k" => {
+                set.push('ᠬ');
+                recognized = true;
+            }
+            _ => return None,
+        }
+    }
+    if !recognized {
+        return None;
+    }
+    for tok in excluded.split(|c: char| c == ',' || c.is_whitespace()) {
+        if tok.trim() == "n" {
+            set.retain(|&c| c != 'ᠨ');
+        }
+    }
+    set.sort_unstable();
+    set.dedup();
+    Some(set)
 }
 
 /// 编译后的显性词缀语法。
@@ -250,6 +345,8 @@ impl Grammar {
         let ci_ndrop = col("stem_n_drop");
         let ci_harm = col("harmony_after");
         let ci_notes = col("notes");
+        let ci_gloss = col("gloss");
+        let ci_cafter = col("connect_after");
 
         let mut rules = Vec::new();
         let mut by_last: HashMap<char, Vec<Form>> = HashMap::new();
@@ -294,6 +391,9 @@ impl Grammar {
             } else {
                 0
             };
+            let connect_after: Vec<char> = ci_cafter
+                .map(|i| strip_to_letters(get(i)))
+                .unwrap_or_default();
             let rule_idx = rules.len();
             rules.push(SuffixRule {
                 id: get(ci_id).to_string(),
@@ -305,9 +405,13 @@ impl Grammar {
                 stem_n_drop,
                 harmony_front_after,
                 rarity,
+                connect_after,
             });
 
-            let mut forms: Vec<(Vec<char>, Gender)> = Vec::new();
+            // 基本形的前字母条件来自 gloss（如 "dative-locative after vowel, n, ng, l, m"），
+            // 异体各自带括号条件（如 "ᠨᠠ(after ng, m)"）。
+            let base_cond = ci_gloss.and_then(|i| parse_prev_condition(get(i)));
+            let mut forms: Vec<(Vec<char>, Gender, Option<Vec<char>>)> = Vec::new();
             let m = strip_to_letters(get(ci_m));
             let fe = strip_to_letters(get(ci_f));
             if !m.is_empty() {
@@ -316,21 +420,21 @@ impl Grammar {
                 } else {
                     Gender::Back
                 };
-                forms.push((m.clone(), g));
+                forms.push((m.clone(), g, base_cond.clone()));
             }
             if !fe.is_empty() && fe != m {
-                forms.push((fe, Gender::Front));
+                forms.push((fe, Gender::Front, base_cond.clone()));
             }
             for alt in get(ci_allo).split(',') {
                 let raw = alt.split('(').next().unwrap_or("");
                 let letters = strip_to_letters(raw);
-                if !letters.is_empty() && !forms.iter().any(|(l, _)| *l == letters) {
+                if !letters.is_empty() && !forms.iter().any(|(l, _, _)| *l == letters) {
                     let g = gender_of(&letters.iter().collect::<String>());
-                    forms.push((letters, g));
+                    forms.push((letters, g, parse_prev_condition(alt)));
                 }
             }
             // 带 MVS 的词尾元音（ᠯᠤᠭ᠎ᠠ、ᠶ᠎ᠠ）在去掉控制符后与普通拼写一致，无需特殊处理。
-            for (letters, gender) in forms {
+            for (letters, gender, prev_allowed) in forms {
                 if harmony_front_after {
                     front_reset_forms.push(letters.clone());
                 }
@@ -340,6 +444,7 @@ impl Grammar {
                     letters,
                     gender,
                     rule: rule_idx,
+                    prev_allowed,
                 });
             }
         }
@@ -443,6 +548,15 @@ impl Grammar {
                 continue;
             }
             let rule = &self.rules[form.rule];
+            if let Some(allowed) = &form.prev_allowed {
+                let prev = letters[end - n - 1];
+                // 连接元音前的条件按词干末字母判断，因此这里允许元音通过，由后续连接元音分支处理。
+                if !allowed.contains(&prev)
+                    && !(rule.connect != Connect::No && matches!(prev, 'ᠠ' | 'ᠡ' | 'ᠤ' | 'ᠦ'))
+                {
+                    continue;
+                }
+            }
             let glued = rule.position == Position::Detached;
             // 分写词缀只在允许时、且只能作为链尾（词尾）出现。
             if glued && !(allow_glued && next.is_none()) {
@@ -481,6 +595,12 @@ impl Grammar {
                     }
                     let v = letters[stem_end - 1];
                     if !matches!(v, 'ᠠ' | 'ᠡ' | 'ᠤ' | 'ᠦ') {
+                        continue;
+                    }
+                    // 限定条件：如 -ᠪᠠ 只在词干末 ᠪ 之后出现连接元音（ᠠᠪᠤᠪᠠ）。
+                    if !rule.connect_after.is_empty()
+                        && (stem_end < 2 || !rule.connect_after.contains(&letters[stem_end - 2]))
+                    {
                         continue;
                     }
                     stem_end -= 1;
@@ -646,6 +766,7 @@ pub struct Inducer<'g> {
     priors: HashMap<String, StemKind>,
     /// 词身后接分写词缀的证据：不同分写词缀数（范式格）与词次。
     cells: HashMap<String, (f64, f64)>,
+    word_index: HashMap<String, usize>,
     pub stems: BTreeMap<String, StemEntry>,
     /// 按词干类别条件化的词缀链单元频率（含连接元音标记），作为链先验。
     chain_unit: HashMap<(StemKind, usize, bool), f64>,
@@ -676,6 +797,7 @@ impl<'g> Inducer<'g> {
             posts: Vec::new(),
             priors: HashMap::new(),
             cells: HashMap::new(),
+            word_index: HashMap::new(),
             stems: BTreeMap::new(),
             chain_unit: HashMap::new(),
             chain_total: HashMap::new(),
@@ -699,12 +821,26 @@ impl<'g> Inducer<'g> {
         let analyses = self.grammar.analyze_with(word, true);
         let n = analyses.len().max(1) as f64;
         self.posts.push(vec![1.0 / n; analyses.len()]);
+        self.word_index.insert(word.to_string(), self.words.len());
         self.words.push((word.to_string(), count, analyses));
     }
 
-    /// 词形后接过的不同分写词缀数。
+    /// 词形的名词性分写证据：接过 ≥2 种分写格/领属/复数词缀，且这类用法占其词次的 5% 以上时，
+    /// 返回不同词缀数；否则为 0（空格分写的语料里同形的独立词会制造少量假证据）。
     pub fn cells_of(&self, word: &str) -> f64 {
-        self.cells.get(word).map(|c| c.0).unwrap_or(0.0)
+        let Some(&(n_cells, weight)) = self.cells.get(word) else {
+            return 0.0;
+        };
+        let count = self
+            .word_index
+            .get(word)
+            .map(|&i| self.words[i].1)
+            .unwrap_or(0.0);
+        if n_cells >= 2.0 && weight >= 0.05 * count {
+            n_cells
+        } else {
+            0.0
+        }
     }
 
     /// 当前估计下某词干的类别（未见词干按 Any）。
@@ -887,7 +1023,7 @@ impl<'g> Inducer<'g> {
 
     /// 调试：返回某词形各分析的描述、当前得分与后验。
     pub fn explain(&self, word: &str) -> Vec<(String, f64, f64)> {
-        let Some(i) = self.words.iter().position(|(w, _, _)| w == word) else {
+        let Some(&i) = self.word_index.get(word) else {
             return Vec::new();
         };
         let (_, count, analyses) = &self.words[i];
@@ -976,6 +1112,28 @@ mod tests {
         let g = g();
         assert!(has(&g, "ᠬᠥᠮᠦᠰ", "ᠬᠥᠮᠦᠨ+(-n)+pl_s"));
         assert!(has(&g, "ᠮᠣᠷᠢᠲᠠᠢ", "ᠮᠣᠷᠢᠨ+(-n)+dnn_tai"));
+    }
+
+    #[test]
+    fn allomorph_conditions_enforced() {
+        let g = g();
+        // dnv_la 的 ᠨᠠ 异体只出现在 ᠩ/ᠮ 之后：ᠪᠣᠯᠤᠨᠠ 不能切成 ᠪᠣᠯᠤ+dnv_la
+        assert!(!has(&g, "ᠪᠣᠯᠤᠨᠠ", "ᠪᠣᠯᠤ+dnv_la"));
+        assert!(has(&g, "ᠪᠣᠯᠤᠨᠠ", "ᠪᠣᠯ+V+fin_na"));
+        // ᠴᠤ 只在 b g d r s 之后：ᠶᠠᠪᠤᠴᠤ 不合法，ᠠᠪᠴᠤ 合法
+        assert!(!has(&g, "ᠶᠠᠪᠤᠴᠤ", "ᠶᠠᠪᠤ+cvb_cu"));
+        assert!(has(&g, "ᠠᠪᠴᠤ", "ᠠᠪ+cvb_cu"));
+    }
+
+    #[test]
+    fn connect_vowel_restricted_by_stem_final() {
+        let g = g();
+        // -ᠪᠠ 的连接元音只在 ᠪ 后：ᠠᠪᠤᠪᠠ 合法，ᠭᠠᠷᠤᠪᠠ 不再切成 ᠭᠠᠷ+V+ᠪᠠ
+        assert!(has(&g, "ᠠᠪᠤᠪᠠ", "ᠠᠪ+V+fin_ba"));
+        assert!(!has(&g, "ᠭᠠᠷᠤᠪᠠ", "ᠭᠠᠷ+V+fin_ba"));
+        // -ᠳᠠᠭ 不带连接元音
+        assert!(!has(&g, "ᠪᠣᠯᠤᠳᠠᠭ", "ᠪᠣᠯ+V+ptcp_dag"));
+        assert!(has(&g, "ᠪᠣᠯᠳᠠᠭ", "ᠪᠣᠯ+ptcp_dag"));
     }
 
     #[test]

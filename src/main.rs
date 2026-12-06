@@ -693,8 +693,28 @@ fn run(cli: Cli) -> io::Result<()> {
                     e.connect_slots
                 )?;
             }
+            // 列：词形、词干、词次、分段（规则:起点:标记，标记 V=连接元音 G=连写 N=还原词干末n）、可读描述
             let mut wseg = BufWriter::new(File::create(out.join("segmentations.tsv"))?);
             let mut wun = BufWriter::new(File::create(out.join("unexplained.tsv"))?);
+            let seg_str = |a: &mn_orthography::morph::Analysis| {
+                a.chain
+                    .iter()
+                    .map(|sg| {
+                        let mut flags = String::new();
+                        if sg.connect_vowel {
+                            flags.push('V');
+                        }
+                        if sg.glued {
+                            flags.push('G');
+                        }
+                        if sg.n_restored {
+                            flags.push('N');
+                        }
+                        format!("{}:{}:{}", g.rule(sg.rule).id, sg.start, flags)
+                    })
+                    .collect::<Vec<_>>()
+                    .join(";")
+            };
             let (
                 mut tok_total,
                 mut tok_chain,
@@ -707,7 +727,13 @@ fn run(cli: Cli) -> io::Result<()> {
                 match best {
                     Some(a) if !a.chain.is_empty() => {
                         tok_chain += c;
-                        writeln!(wseg, "{w}\t{}\t{c}", a.describe(&g))?;
+                        writeln!(
+                            wseg,
+                            "{w}\t{}\t{c}\t{}\t{}",
+                            a.stem,
+                            seg_str(a),
+                            a.describe(&g)
+                        )?;
                     }
                     Some(a) => {
                         // 裸词：词干被其他词形复用（绑定范式）或接过 ≥2 种分写词缀（分写范式）视为已解释。
@@ -724,7 +750,7 @@ fn run(cli: Cli) -> io::Result<()> {
                             tok_unexplained += c;
                             writeln!(wun, "{w}\t{c}")?;
                         }
-                        writeln!(wseg, "{w}\t{}\t{c}", a.describe(&g))?;
+                        writeln!(wseg, "{w}\t{}\t{c}\t\t{}", a.stem, a.describe(&g))?;
                     }
                     None => {
                         tok_unexplained += c;

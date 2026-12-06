@@ -1,0 +1,31 @@
+factor	condition	outcome	A_n	A_rate	B_n	B_rate	status	action
+harmony_reset	after -ᠰᠬᠢ, back stem	following suffix front	6142	0.94	—	—	validated (single split, see note)	suffixes.tsv harmony_after=front; Grammar front_reset_forms
+harmony_reset	after -ᠵᠢ / -ᠰᠢ / -ᠴᠢ / -ᠴᠢᠬᠠ / -ᠭᠳᠠ / -ᠯᠴᠠ, back stem	following suffix back	>12000 each	≥0.998	—	—	validated	no reset; inherit stem class
+velar_spelling	refl. dative feminine after ᠲ	ᠲᠡᠬᠡᠨ (not ᠲᠡᠭᠡᠨ)	7095	0.995	—	—	validated	suffixes.tsv refl_tagan feminine=ᠲᠡᠬᠡᠨ
+connect_presence	-ᠳᠠᠭ after consonant	no connecting vowel	37424	1.000	32353	0.999	validated	suffixes.tsv ptcp_dag connect=no
+connect_presence	-ᠪᠠ / -ᠪᠠᠯ / -ᠪᠠᠴᠤ after ᠷ ᠯ ᠰ ᠳ ᠭ	no connecting vowel	>63000	1.000	>51000	1.000	validated	connect_after=ᠪ
+connect_presence	-ᠪᠠ / -ᠪᠠᠯ after ᠪ	connecting vowel	2651	0.999	3	1.000	validated on A only	connect_after=ᠪ
+connect_presence	-ᠨ -ᠨᠠ -ᠭᠰᠠᠨ -ᠭᠠᠳ -ᠭᠴᠢ -ᠶ᠎ᠠ -ᠯᠠ -ᠭᠰᠠᠭᠠᠷ after consonant	connecting vowel	>300000	≥0.994	>280000	≥0.986	validated	connect=yes kept
+connect_vowel	inflectional suffix, back stem	ᠤ	>230000	≥0.99	>230000	≥0.99	validated	connecting vowel is u/ü by harmony, never a/e
+connect_vowel	inflectional suffix, front stem	ᠦ	>40000	≥0.99	>40000	≥0.99	validated	
+allomorph	converb -ǰu/-ču: after vowel or ᠯ	ᠵ	>1700000	1.000	>1250000	1.000	validated	gloss conditions enforced by Grammar
+allomorph	converb -ǰu/-ču: after ᠪ ᠭ ᠰ ᠳ ᠷ	ᠴ	>109000	1.000	>117000	1.000	validated	
+allomorph	dative: after vowel ᠨ ᠩ ᠮ ᠯ ᠶ	ᠳᠤ	>1000000	≥0.978	>820000	≥0.972	validated	
+allomorph	dative: after ᠪ ᠬ ᠭ ᠰ ᠲ ᠳ ᠷ ᠺ	ᠲᠤ	>194000	≥0.993	>157000	≥0.990	validated	ᠺ (loan k) behaves like ᠭ
+allomorph	genitive: after vowel / ᠶ / ᠸ	ᠶᠢᠨ	>2000000	≥0.973	>1780000	≥0.975	validated	
+allomorph	genitive: after ᠨ	ᠤ	1456955	0.998	1222795	0.998	validated	
+allomorph	genitive: after other consonants incl. ᠩ ᠫ ᠴ ᠺ ᠼ	ᠤᠨ	>2300000	≥0.990	>2000000	≥0.990	validated	
+allomorph	accusative: after vowel / ᠶ	ᠶᠢ	>880000	≥0.985	>730000	≥0.985	validated	after ᠧ/ᠸ (loans) mixed 0.63–0.84
+allomorph	accusative: after consonant	ᠢ	>860000	≥0.997	>690000	≥0.997	validated	
+allomorph	instrumental: after vowel / ᠶ / ᠸ	ᠪᠠᠷ	>420000	≥0.995	>340000	≥0.992	validated	
+allomorph	instrumental: after consonant	ᠢᠶᠠᠷ	>235000	≥0.974	>188000	≥0.966	validated	
+allomorph	reflexive: after vowel	ᠪᠠᠨ	68665	0.866	46501	0.789	tendency	13–21% ᠢᠶᠠᠨ after vowel in corpus; keep both, rank ᠪᠠᠨ first
+allomorph	reflexive: after consonant	ᠢᠶᠠᠨ	>84000	≥0.81	>61000	≥0.72	tendency	
+allomorph	reflexive dative: after vowel ᠨ ᠩ ᠮ ᠯ ᠶ	ᠳᠠᠭᠠᠨ	>137000	≥0.985	>100000	≥0.979	validated	
+allomorph	reflexive dative: after ᠪ ᠭ ᠰ ᠳ ᠷ	ᠲᠠᠭᠠᠨ / ᠲᠡᠬᠡᠨ	>30000	≥0.993	>20000	≥0.995	validated	
+plural	selection by stem-final letter	—	—	0.53–0.79	—	0.72–0.94	lexical	ᠨᠠᠷ/ᠨᠤᠭᠤᠳ/ᠤᠳ not predictable from final letter; lexical (human/respect class)
+stem_class	i-only (neutral) stems: harmony class per stem	stable per stem	252 stems	0.964 agreement	—	—	validated	lexical attribute; 167 front, 76 back, 12 mixed; learn per stem
+stem_class	loanwords containing ᠧ as last vowel	front suffixes	49027	0.996	46980	0.996	validated	rules.rs treats ᠧ as front: confirmed
+hidden_n	stems attested both vowel-final and ᠨ-final with matching case allomorphs	hidden-n lexicon	457 stems	both splits	—	—	validated	hidden_n.tsv; use as stem variants
+encoding	ᠤᠸ / ᠦᠸ / ᠰᠢᠸ word-final	ᠤᠤ / ᠦᠦ / ᠰᠢᠦ	2269 / 1061 / 1206	—	—	—	validated artifact	target for fix pipeline (encoding stage)
+encoding	ᠸ for ᠧ inside loanwords (ᠰᠢᠰᠲᠸᠮ)	ᠧ	—	—	—	—	observed	target for fix pipeline; such tokens take back suffixes in legacy text

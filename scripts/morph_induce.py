@@ -58,6 +58,30 @@ def is_letter_word(w: str) -> bool:
     return bool(w) and all(ord(c) in LETTER_RANGE for c in w)
 
 
+def load_detached_forms(path: str) -> tuple[set[str], set[str]]:
+    """从显性词缀表读取全部分写词缀形式（含异体）及其中的小品词形式。
+
+    小品词（ᠤᠤ/ᠴᠤ/ᠳᠠ…）可跟在任何词后，不作为"该词是名词性"的范式证据。"""
+    import csv
+    forms: set[str] = set()
+    particles: set[str] = set()
+    if not os.path.exists(path):
+        return forms, particles
+    with open(path, encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f, delimiter="\t"):
+            if row.get("position") != "detached":
+                continue
+            cands = [row.get("masculine", ""), row.get("feminine", "")]
+            cands += [a.split("(")[0] for a in row.get("allomorphs", "").split(",")]
+            for c in cands:
+                c = "".join(ch for ch in c if 0x1820 <= ord(ch) <= 0x1878)
+                if c:
+                    forms.add(c)
+                    if row.get("category") == "particle":
+                        particles.add(c)
+    return forms, particles
+
+
 def iter_tokens(path: str, max_docs: int):
     with open(path, encoding="utf-8") as f:
         for i, line in enumerate(f):
@@ -79,7 +103,9 @@ def main() -> None:
     ap.add_argument("--min-stem-len", type=int, default=2)
     ap.add_argument("--max-suffix-len", type=int, default=6)
     ap.add_argument("--min-type-count", type=int, default=3)
+    ap.add_argument("--rules", default=os.path.join(os.path.dirname(__file__), "..", "data", "morph", "suffixes.tsv"))
     args = ap.parse_args()
+    detached_forms, particle_forms = load_detached_forms(args.rules)
     os.makedirs(args.out, exist_ok=True)
 
     # 1. 词频：主干词 / 分写词缀分别统计；主干末尾 MVS 片段并回主干
@@ -88,10 +114,13 @@ def main() -> None:
     detached_after: collections.Counter[tuple[str, str]] = collections.Counter()
     nominal_evidence: collections.Counter[str] = collections.Counter()
     head_cells: dict[str, set[str]] = collections.defaultdict(set)
+    head_suffix: collections.Counter[tuple[str, str]] = collections.Counter()
+    prev_head: str | None = None
     for tok in iter_tokens(args.corpus, args.max_docs):
         tok = strip_controls(tok)
         tok = re.sub(r"[^\u1820-\u1878\u202f\u180e]", "", tok)
         if not tok:
+            prev_head = None
             continue
         # 旧规范语料用 MVS 作分写符；单个 ᠠ/ᠡ 片段是词尾分写元音，并回词身
         parts = re.split(f"[{NNBSP}{MVS}]", tok)
@@ -102,11 +131,24 @@ def main() -> None:
                 head += seg
             elif seg:
                 rest.append(seg)
+        # 分写符退化成普通空格的语料：整个 token 是分写词缀形式时归到前一个词
+        if not rest and head in detached_forms and prev_head is not None:
+            detached_freq[head] += 1
+            detached_after[(prev_head[-1], head)] += 1
+            head_suffix[(prev_head, head)] += 1
+            if head not in particle_forms:
+                nominal_evidence[prev_head] += 1
+                head_cells[prev_head].add(head)
+            continue
+        prev_head = head if is_letter_word(head) else None
         if is_letter_word(head):
             word_freq[head] += 1
         if rest and is_letter_word(head):
-            nominal_evidence[head] += 1
-            head_cells[head].add(rest[0])
+            if is_letter_word(rest[0]):
+                head_suffix[(head, rest[0])] += 1
+            if rest[0] not in particle_forms:
+                nominal_evidence[head] += 1
+                head_cells[head].add(rest[0])
         for sfx in rest:
             if is_letter_word(sfx):
                 detached_freq[sfx] += 1
@@ -259,6 +301,11 @@ def main() -> None:
         f.write("prev_letter\tsuffix\ttokens\n")
         for (l, s), c in detached_after.most_common():
             f.write(f"{l}\t{s}\t{c}\n")
+    with open(os.path.join(args.out, "head_suffix.tsv"), "w", encoding="utf-8") as f:
+        f.write("head\tsuffix\ttokens\n")
+        for (h, sfx), c in head_suffix.most_common():
+            if c >= 2:
+                f.write(f"{h}\t{sfx}\t{c}\n")
     with open(os.path.join(args.out, "stems.tsv"), "w", encoding="utf-8") as f:
         for s, c in stem_set.most_common():
             f.write(f"{s}\t{c}\n")
