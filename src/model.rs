@@ -61,6 +61,8 @@ pub enum CheckStatus {
     ValidDictionary,
     ValidStemAndSuffix,
     ValidInflectedRoot,
+    /// 由形态分析器（词干词典 + 词缀语法）确认。
+    ValidMorphology,
     ValidLoanOrProper,
     OrthographicMismatch,
     UnlistedStem,
@@ -88,6 +90,8 @@ pub struct WordCheck {
     pub formal_count: u32,
     pub in_dictionary: bool,
     pub homographs: Vec<HomographInfo>,
+    /// 最优形态切分（词干+词缀 id 链），如 `ᠪᠣᠯ+V+ptcp_gsan`。
+    pub analysis: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -140,6 +144,8 @@ pub struct Engine {
     lgbm_ctx: LgbmEnsemble,
 
     pub(crate) spell_index: std::sync::OnceLock<crate::robust::SpellIndex>,
+    /// 显性词缀语法 + 归纳词干词典，首次使用时构建。
+    morph: std::sync::OnceLock<(crate::morph::Grammar, crate::morph::Lexicon)>,
     pub(crate) spell_ranker: Option<LgbmEnsemble>,
 }
 
@@ -455,6 +461,7 @@ impl Engine {
             lgbm_oov,
             lgbm_ctx,
             spell_index: std::sync::OnceLock::new(),
+            morph: std::sync::OnceLock::new(),
             spell_ranker: None,
         })
     }
@@ -488,6 +495,35 @@ impl Engine {
     /// 是否已加载拼写候选重排模型。
     pub fn has_spell_ranker(&self) -> bool {
         self.spell_ranker.is_some()
+    }
+
+    /// 形态分析器（显性词缀语法 + 归纳词干词典）。
+    pub fn morph(&self) -> &(crate::morph::Grammar, crate::morph::Lexicon) {
+        self.morph.get_or_init(|| {
+            (
+                crate::morph::Grammar::embedded(),
+                crate::morph::Lexicon::embedded(),
+            )
+        })
+    }
+
+    /// 词形能否被"已知词干 + 合法词缀链"解释。
+    pub fn morph_accepts(&self, plain_word: &str) -> bool {
+        let (g, lex) = self.morph();
+        g.accepts(plain_word, lex)
+    }
+
+    /// 最优形态切分的可读描述（词干+词缀 id 链），无合法切分时为 None。
+    pub fn morph_describe(&self, plain_word: &str) -> Option<String> {
+        let (g, lex) = self.morph();
+        if g.is_detached_form(plain_word) {
+            return Some(format!("={plain_word}"));
+        }
+        let ranked = g.analyze_ranked(plain_word, lex);
+        ranked
+            .iter()
+            .find(|r| r.stem_known && !r.analysis.chain.iter().any(|s| s.glued))
+            .map(|r| r.analysis.describe(g))
     }
 
     /// 西里尔词头交叉核实的动词词根（词首形式）。
@@ -752,7 +788,8 @@ impl Engine {
                 }
             }
         }
-        false
+        // 兜底：显性词缀语法 + 归纳词干词典的完整形态分析
+        self.morph_accepts(plain_word)
     }
 
     fn has_three_consecutive_vowels(plain: &str) -> bool {
@@ -2148,6 +2185,7 @@ impl Engine {
             let formal_count = self.formal_stems.get(&norm_stem).copied().unwrap_or(0);
             let in_dict = self.gege_attested.contains_key(&norm_stem);
             let harmony = vowel_class(&norm_stem);
+            let analysis = self.morph_describe(&norm_stem);
 
             let vk = shape_key(&self.shaper, &norm_stem);
             let homographs: Vec<HomographInfo> = self
@@ -2176,7 +2214,11 @@ impl Engine {
             } else if has_loan_letter(&norm_stem) {
                 CheckStatus::ValidLoanOrProper
             } else if self.is_known_word_or_root(&norm_stem) {
-                CheckStatus::ValidInflectedRoot
+                if analysis.is_some() {
+                    CheckStatus::ValidMorphology
+                } else {
+                    CheckStatus::ValidInflectedRoot
+                }
             } else {
                 CheckStatus::UnlistedStem
             };
@@ -2200,6 +2242,7 @@ impl Engine {
                 formal_count,
                 in_dictionary: in_dict,
                 homographs,
+                analysis,
             });
             tok_idx += 1;
         }

@@ -189,6 +189,10 @@ enum Commands {
         /// 调试：打印这些词形各分析的得分与后验。
         #[arg(long)]
         explain: Vec<String>,
+
+        /// 把归纳出的词干词典写成压缩 TSV（供嵌入运行时使用）。
+        #[arg(long)]
+        lexicon_out: Option<PathBuf>,
     },
 
     /// 导出拼写候选重排训练特征（输入 JSONL 每行含 `prev`、`word`、`next`、`gold`）。
@@ -606,6 +610,7 @@ fn run(cli: Cli) -> io::Result<()> {
             min_count,
             no_prior,
             explain,
+            lexicon_out,
         } => {
             let g = Grammar::embedded();
             let mut ind = Inducer::new(&g);
@@ -664,6 +669,20 @@ fn run(cli: Cli) -> io::Result<()> {
                 }
             }
             fs::create_dir_all(&out)?;
+            if let Some(path) = &lexicon_out {
+                let bytes = ind.export_lexicon();
+                let mut enc =
+                    flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+                enc.write_all(&bytes)?;
+                let gz = enc.finish()?;
+                fs::write(path, &gz)?;
+                eprintln!(
+                    "词干词典 {} 字节（压缩后 {}）→ {}",
+                    bytes.len(),
+                    gz.len(),
+                    path.display()
+                );
+            }
             let mut ws = BufWriter::new(File::create(out.join("stems.tsv"))?);
             writeln!(
                 ws,

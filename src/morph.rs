@@ -721,6 +721,171 @@ impl fmt::Display for Category {
 }
 
 // ---------------------------------------------------------------------------
+// 运行时词干词典与排序分析
+// ---------------------------------------------------------------------------
+
+/// 内置的归纳词干词典（gzip TSV）。
+pub const STEM_LEXICON_GZ: &[u8] = include_bytes!("../data/morph/stems.tsv.gz");
+
+#[derive(Clone, Copy, Debug)]
+pub struct StemInfo {
+    pub kind: StemKind,
+    /// 范式规模（以该词干分析的词形数）。
+    pub types: u16,
+    /// 辅音收尾词干在 connect 词缀前使用连接元音的比例（0–100）。
+    pub connect_rate: u8,
+}
+
+/// 运行时词干词典。
+pub struct Lexicon {
+    stems: HashMap<String, StemInfo>,
+}
+
+impl Lexicon {
+    pub fn embedded() -> Self {
+        use std::io::Read;
+        let mut dec = flate2::read::GzDecoder::new(STEM_LEXICON_GZ);
+        let mut text = String::new();
+        dec.read_to_string(&mut text).expect("内置词干词典可解压");
+        Self::from_tsv(&text)
+    }
+
+    pub fn from_tsv(text: &str) -> Self {
+        let mut stems = HashMap::new();
+        for line in text.lines() {
+            let mut it = line.split('\t');
+            let (Some(stem), Some(kind), Some(types), Some(connect)) =
+                (it.next(), it.next(), it.next(), it.next())
+            else {
+                continue;
+            };
+            let kind = match kind {
+                "V" => StemKind::Verb,
+                "N" => StemKind::Nominal,
+                _ => StemKind::Any,
+            };
+            stems.insert(
+                stem.to_string(),
+                StemInfo {
+                    kind,
+                    types: types.parse().unwrap_or(1),
+                    connect_rate: connect.parse().unwrap_or(0),
+                },
+            );
+        }
+        Lexicon { stems }
+    }
+
+    pub fn get(&self, stem: &str) -> Option<&StemInfo> {
+        self.stems.get(stem)
+    }
+
+    pub fn len(&self) -> usize {
+        self.stems.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.stems.is_empty()
+    }
+}
+
+/// 带得分的分析结果。
+#[derive(Clone, Debug)]
+pub struct RankedAnalysis {
+    pub analysis: Analysis,
+    pub score: f64,
+    /// 词干在词典中且类别与所接词缀相容。
+    pub stem_known: bool,
+}
+
+impl Grammar {
+    /// 用词干词典给各切分打分并排序；首项为最优。
+    ///
+    /// 打分与归纳器同源：已知词干按范式规模加分，未知词干按长度付描述代价，
+    /// 词干类别与词缀要求冲突扣分，连接元音是否出现与词干统计比对，罕用词缀与连写扣分。
+    pub fn analyze_ranked(&self, word: &str, lexicon: &Lexicon) -> Vec<RankedAnalysis> {
+        let mut out: Vec<RankedAnalysis> = self
+            .analyze_with(word, true)
+            .into_iter()
+            .map(|a| {
+                let info = lexicon.get(&a.stem);
+                let need = a.stem_kind(self);
+                let mut score = 0.0;
+                let mut stem_known = false;
+                match info {
+                    Some(i) => {
+                        score += (1.0 + i.types as f64).ln();
+                        let compatible = kind_compatible(i.kind, need) || need == StemKind::Any;
+                        if compatible {
+                            stem_known = true;
+                        } else {
+                            score -= 3.0;
+                        }
+                        // 动词干裸出现只有命令式一种读法，略降。
+                        if a.chain.is_empty() && i.kind == StemKind::Verb {
+                            score -= 1.5;
+                        }
+                        if let Some(first) = a.chain.first() {
+                            let r = self.rule(first.rule);
+                            let consonant_final = a
+                                .stem
+                                .chars()
+                                .last()
+                                .map(|c| {
+                                    !matches!(c, 'ᠠ' | 'ᠡ' | 'ᠢ' | 'ᠣ' | 'ᠤ' | 'ᠥ' | 'ᠦ' | 'ᠧ')
+                                })
+                                .unwrap_or(false);
+                            if consonant_final && r.connect != Connect::No {
+                                let p = (i.connect_rate as f64 / 100.0).clamp(0.05, 0.95);
+                                score += if first.connect_vowel {
+                                    p.ln()
+                                } else {
+                                    (1.0 - p).ln()
+                                };
+                            }
+                        }
+                    }
+                    None => {
+                        score -= STEM_LEN_COST * a.stem.chars().count() as f64 * 0.5;
+                    }
+                }
+                for seg in &a.chain {
+                    let r = self.rule(seg.rule);
+                    score -= RARITY_COST * r.rarity as f64;
+                    if !r.explicit {
+                        score -= 1.0;
+                    }
+                    if seg.glued {
+                        score -= GLUED_COST;
+                    }
+                    if seg.n_restored {
+                        score -= 0.5;
+                    }
+                }
+                RankedAnalysis {
+                    analysis: a,
+                    score,
+                    stem_known,
+                }
+            })
+            .collect();
+        out.sort_by(|x, y| {
+            y.score
+                .partial_cmp(&x.score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        out
+    }
+
+    /// 词形是否能被"已知词干 + 合法词缀链"解释（不含连写的分写词缀）。
+    pub fn accepts(&self, word: &str, lexicon: &Lexicon) -> bool {
+        self.analyze_ranked(word, lexicon)
+            .iter()
+            .any(|r| r.stem_known && !r.analysis.chain.iter().any(|s| s.glued))
+    }
+}
+
+// ---------------------------------------------------------------------------
 // 词干归纳
 // ---------------------------------------------------------------------------
 
@@ -1021,6 +1186,43 @@ impl<'g> Inducer<'g> {
         self.grammar
     }
 
+    /// 导出运行时词干词典：被 ≥2 个词形复用的词干，以及有分写范式证据的名词。
+    ///
+    /// 行格式：词干 \t 类别(V/N/A) \t 范式规模 \t 连接元音使用率(0–100)。
+    pub fn export_lexicon(&self) -> Vec<u8> {
+        let mut out = String::new();
+        let mut seen: HashMap<&str, ()> = HashMap::new();
+        for e in self.stems.values() {
+            if e.types < 1.5 {
+                continue;
+            }
+            let kind = match e.kind() {
+                StemKind::Verb => 'V',
+                StemKind::Nominal => 'N',
+                _ => 'A',
+            };
+            let connect = if e.connect_slots > 0.0 {
+                (100.0 * e.connect_used / e.connect_slots).round() as u32
+            } else {
+                0
+            };
+            out.push_str(&format!(
+                "{}\t{}\t{:.0}\t{}\n",
+                e.stem, kind, e.types, connect
+            ));
+            seen.insert(e.stem.as_str(), ());
+        }
+        for (w, _, _) in &self.words {
+            if seen.contains_key(w.as_str()) {
+                continue;
+            }
+            if self.cells_of(w) >= 2.0 {
+                out.push_str(&format!("{}\tN\t1\t0\n", w));
+            }
+        }
+        out.into_bytes()
+    }
+
     /// 调试：返回某词形各分析的描述、当前得分与后验。
     pub fn explain(&self, word: &str) -> Vec<(String, f64, f64)> {
         let Some(&i) = self.word_index.get(word) else {
@@ -1134,6 +1336,22 @@ mod tests {
         // -ᠳᠠᠭ 不带连接元音
         assert!(!has(&g, "ᠪᠣᠯᠤᠳᠠᠭ", "ᠪᠣᠯ+V+ptcp_dag"));
         assert!(has(&g, "ᠪᠣᠯᠳᠠᠭ", "ᠪᠣᠯ+ptcp_dag"));
+    }
+
+    #[test]
+    fn ranked_analysis_picks_known_stem() {
+        let g = g();
+        let lex = Lexicon::embedded();
+        assert!(lex.len() > 10000);
+        let best = |w: &str| g.analyze_ranked(w, &lex)[0].analysis.describe(&g);
+        assert_eq!(best("ᠪᠣᠯᠤᠭᠰᠠᠨ"), "ᠪᠣᠯ+V+ptcp_gsan");
+        assert_eq!(best("ᠪᠠᠶᠢᠨᠠ"), "ᠪᠠᠶᠢ+fin_na");
+        assert_eq!(best("ᠠᠵᠢᠯᠯᠠᠬᠤ"), "ᠠᠵᠢᠯᠯᠠ+ptcp_qu");
+        assert_eq!(best("ᠬᠥᠮᠦᠰ"), "ᠬᠥᠮᠦᠨ+(-n)+pl_s");
+        assert!(g.accepts("ᠶᠠᠪᠤᠭᠰᠠᠨ", &lex));
+        // 和谐违例、乱码不接受
+        assert!(!g.accepts("ᠶᠠᠪᠤᠭᠰᠡᠨ", &lex));
+        assert!(!g.accepts("ᠤᠯᠡᠠ", &lex));
     }
 
     #[test]

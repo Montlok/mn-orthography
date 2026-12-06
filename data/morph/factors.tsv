@@ -29,3 +29,8 @@ stem_class	loanwords containing ᠧ as last vowel	front suffixes	49027	0.996	469
 hidden_n	stems attested both vowel-final and ᠨ-final with matching case allomorphs	hidden-n lexicon	457 stems	both splits	—	—	validated	hidden_n.tsv; use as stem variants
 encoding	ᠤᠸ / ᠦᠸ / ᠰᠢᠸ word-final	ᠤᠤ / ᠦᠦ / ᠰᠢᠦ	2269 / 1061 / 1206	—	—	—	validated artifact	target for fix pipeline (encoding stage)
 encoding	ᠸ for ᠧ inside loanwords (ᠰᠢᠰᠲᠸᠮ)	ᠧ	—	—	—	—	observed	target for fix pipeline; such tokens take back suffixes in legacy text
+stem_class	Chinese/foreign loanwords written with ᠦ/ᠧ/ᠸ (ᠰᠸᠦᠯ ᠼᠦᠨ ᠫᠦᠳᠦᠢᠩ ᠯᠦᠸᠸᠶᠠᠡᠭ ᠼᠢᠷᠺᠦᠨ ᠠᠯᠺᠧᠨ)	back suffixes	≥77 each	≥0.91	≥53 each	≥0.91	validated	harmony_class.tsv; loanword harmony is lexical, default back
+stem_class	ᠳᠡᠰ / ᠲᠡᠰ (grade)	back suffixes	10427	1.00	9861	1.00	validated	harmony_class.tsv
+stem_class	ᠳᠠᠯᠠᠢ, ᠳᠠᠶᠢᠨ, ᠲᠤᠢᠷᠢᠮ, ᠲᠣᠨᠵᠢᠯ	front suffixes	≥55 each	≥0.99	≥51 each	≥0.99	validated	harmony_class.tsv; other -ᠠᠢ words take back (96.5%)
+misspelling	stem surface class contradicts suffix class, look-alike variant more frequent	20 correction pairs (ᠵᠡᠮ→ᠵᠠᠮ ᠲᠡᠮᠤᠷ→ᠲᠡᠮᠦᠷ ᠪᠢᠳᠡᠠ→ᠪᠢᠳᠡᠨ …)	—	—	—	—	validated	misspelled_stems.tsv; suffix harmony as evidence for stem correction
+consistency	detached allomorph incompatible with word-final letter (ᠤᠯᠡᠠ ᠢᠶᠠᠷ, ᠲᠤᠰᠦᠠ ᠤ)	word or suffix misspelled	—	—	—	—	validated	morph_induce.py inconsistent.tsv; such evidence excluded from lexicon

@@ -45,6 +45,54 @@ DETACHED = {
 }
 
 
+VOWEL_FINAL = set("ᠠᠡᠢᠣᠤᠥᠦᠧᠶᠸ")
+D_LETTERS = set("ᠠᠡᠢᠣᠤᠥᠦᠧᠨᠩᠮᠯᠶᠸ")
+T_LETTERS = set("ᠪᠬᠭᠰᠲᠳᠷᠺ")
+
+
+def suffix_consistent(head: str, sfx: str) -> bool:
+    """分写词缀的变体是否与词尾字母、阴阳类相容（已在双语料上验证的选择规则）。"""
+    last = head[-1]
+    if sfx in ("ᠶᠢᠨ", "ᠶᠢ", "ᠪᠠᠷ", "ᠪᠡᠷ", "ᠪᠠᠨ", "ᠪᠡᠨ"):
+        if last not in VOWEL_FINAL:
+            return False
+    elif sfx in ("ᠤ", "ᠦ"):
+        if last != "ᠨ":
+            return False
+    elif sfx in ("ᠤᠨ", "ᠦᠨ"):
+        if last in VOWEL_FINAL or last == "ᠨ":
+            return False
+    elif sfx in ("ᠢ", "ᠢᠶᠠᠷ", "ᠢᠶᠡᠷ", "ᠢᠶᠠᠨ", "ᠢᠶᠡᠨ"):
+        if last in VOWEL_FINAL:
+            return False
+    elif sfx in ("ᠳᠤ", "ᠳᠦ", "ᠳᠠᠭᠠᠨ", "ᠳᠡᠭᠡᠨ"):
+        if last not in D_LETTERS:
+            return False
+    elif sfx in ("ᠲᠤ", "ᠲᠦ", "ᠲᠠᠭᠠᠨ", "ᠲᠡᠬᠡᠨ", "ᠲᠡᠭᠡᠨ"):
+        if last not in T_LETTERS:
+            return False
+    # 阴阳：词缀含定类元音时须与词身一致
+    sg = None
+    for ch in sfx:
+        if ch in "ᠠᠣᠤ":
+            sg = "back"
+            break
+        if ch in "ᠡᠥᠦ":
+            sg = "front"
+            break
+    hg = None
+    for ch in reversed(head):
+        if ch in "ᠠᠣᠤ":
+            hg = "back"
+            break
+        if ch in "ᠡᠥᠦᠧ":
+            hg = "front"
+            break
+    if sg and hg and sg != hg:
+        return False
+    return True
+
+
 def fold(ch: str) -> str:
     """阴阳性与形近折叠，使 -ᠭᠰᠠᠨ/-ᠭᠰᠡᠨ 归为同一词缀。"""
     return {"ᠡ": "ᠠ", "ᠣ": "ᠤ", "ᠥ": "ᠤ", "ᠦ": "ᠤ", "ᠶ": "ᠢ"}.get(ch, ch)
@@ -106,6 +154,8 @@ def main() -> None:
     ap.add_argument("--rules", default=os.path.join(os.path.dirname(__file__), "..", "data", "morph", "suffixes.tsv"))
     args = ap.parse_args()
     detached_forms, particle_forms = load_detached_forms(args.rules)
+    # 三字母以上的小品词（ᠦᠭᠡᠢ、ᠪᠤᠰᠤ、ᠰᠢᠭ…）独立成词，不按分写词缀归并到前一个词
+    detached_forms -= {f for f in particle_forms if len(f) >= 3}
     os.makedirs(args.out, exist_ok=True)
 
     # 1. 词频：主干词 / 分写词缀分别统计；主干末尾 MVS 片段并回主干
@@ -115,6 +165,7 @@ def main() -> None:
     nominal_evidence: collections.Counter[str] = collections.Counter()
     head_cells: dict[str, set[str]] = collections.defaultdict(set)
     head_suffix: collections.Counter[tuple[str, str]] = collections.Counter()
+    inconsistent: collections.Counter[tuple[str, str]] = collections.Counter()
     prev_head: str | None = None
     for tok in iter_tokens(args.corpus, args.max_docs):
         tok = strip_controls(tok)
@@ -137,8 +188,11 @@ def main() -> None:
             detached_after[(prev_head[-1], head)] += 1
             head_suffix[(prev_head, head)] += 1
             if head not in particle_forms:
-                nominal_evidence[prev_head] += 1
-                head_cells[prev_head].add(head)
+                if suffix_consistent(prev_head, head):
+                    nominal_evidence[prev_head] += 1
+                    head_cells[prev_head].add(head)
+                else:
+                    inconsistent[(prev_head, head)] += 1
             continue
         prev_head = head if is_letter_word(head) else None
         if is_letter_word(head):
@@ -147,8 +201,11 @@ def main() -> None:
             if is_letter_word(rest[0]):
                 head_suffix[(head, rest[0])] += 1
             if rest[0] not in particle_forms:
-                nominal_evidence[head] += 1
-                head_cells[head].add(rest[0])
+                if suffix_consistent(head, rest[0]):
+                    nominal_evidence[head] += 1
+                    head_cells[head].add(rest[0])
+                else:
+                    inconsistent[(head, rest[0])] += 1
         for sfx in rest:
             if is_letter_word(sfx):
                 detached_freq[sfx] += 1
@@ -301,6 +358,12 @@ def main() -> None:
         f.write("prev_letter\tsuffix\ttokens\n")
         for (l, s), c in detached_after.most_common():
             f.write(f"{l}\t{s}\t{c}\n")
+    # 词身与分写词缀变体不相容的组合：词身或词缀至少有一方拼错，是拼写检查的直接信号
+    with open(os.path.join(args.out, "inconsistent.tsv"), "w", encoding="utf-8") as f:
+        f.write("head\tsuffix\ttokens\n")
+        for (h, sfx), c in inconsistent.most_common():
+            if c >= 2:
+                f.write(f"{h}\t{sfx}\t{c}\n")
     with open(os.path.join(args.out, "head_suffix.tsv"), "w", encoding="utf-8") as f:
         f.write("head\tsuffix\ttokens\n")
         for (h, sfx), c in head_suffix.most_common():
