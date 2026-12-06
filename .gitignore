@@ -3,6 +3,7 @@
 __pycache__/
 *.py[cod]
 *.jsonl
+!tests/norm/golden/*.jsonl
 /*.json
 .DS_Store
 
