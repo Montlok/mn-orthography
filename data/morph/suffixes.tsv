@@ -27,7 +27,7 @@ refl_ban	reflexive_possessive	detached	ᠪᠠᠨ	ᠪᠡᠨ		no	any_nominal	parti
 refl_iyan	reflexive_possessive	detached	ᠢᠶᠠᠨ	ᠢᠶᠡᠨ		no	any_nominal	particle	-iyan/-iyen	reflexive-possessive after consonant	common	explicit	no	inherit	
 refl_yugan	reflexive_possessive	detached	ᠶᠤᠭᠠᠨ	ᠶᠦᠭᠡᠨ		no	any_nominal	none	-yuγan/-yügen	reflexive-possessive, any stem	literary	explicit	no	inherit	
 refl_dagan	reflexive_possessive	detached	ᠳᠠᠭᠠᠨ	ᠳᠡᠭᠡᠨ		no	any_nominal	particle	-daγan/-degen	dative-locative + reflexive after vowel, n, ng, l, m	common	explicit	no	inherit	
-refl_tagan	reflexive_possessive	detached	ᠲᠠᠭᠠᠨ	ᠲᠡᠬᠡᠨ	ᠲᠡᠭᠡᠨ(rare variant)	no	any_nominal	particle	-taγan/-tegen	dative-locative + reflexive after b, g, d, r, s	common; feminine written with ᠬ after ᠲ (corpus 7063 vs 32)	explicit	no	inherit	
+refl_tagan	reflexive_possessive	detached	ᠲᠠᠭᠠᠨ	ᠲᠡᠬᠡᠨ	ᠲᠡᠭᠡᠨ(rare variant)	no	any_nominal	particle	-taγan/-tegen	dative-locative + reflexive after b, g, d, r, s	common; feminine written with ᠬ after ᠲ	explicit	no	inherit	
 refl_acagan	reflexive_possessive	detached	ᠠᠴᠠᠭᠠᠨ	ᠡᠴᠡᠭᠡᠨ		no	any_nominal	particle	-ačaγan/-ečegen	ablative + reflexive	common	explicit	no	inherit	
 refl_bariyan	reflexive_possessive	detached	ᠪᠠᠷᠢᠶᠠᠨ	ᠪᠡᠷᠢᠶᠡᠨ		no	any_nominal	particle	-bariyan/-beriyen	instrumental + reflexive after vowel	common	explicit	no	inherit	
 refl_iyariyan	reflexive_possessive	detached	ᠢᠶᠠᠷᠢᠶᠠᠨ	ᠢᠶᠡᠷᠢᠶᠡᠨ		no	any_nominal	particle	-iyariyan/-iyeriyen	instrumental + reflexive after consonant	common	explicit	no	inherit	
@@ -66,7 +66,7 @@ recip_ldu	verb_voice	medial	ᠯᠳᠤ	ᠯᠳᠦ		yes	verb_stem	verb_voice,verb_a
 coop_lca	verb_voice	medial	ᠯᠴᠠ	ᠯᠴᠡ		yes	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-lča-/-lče-	cooperative	common	explicit	no	inherit	
 plur_caga	verb_voice	medial	ᠴᠠᠭᠠ	ᠴᠡᠭᠡ		yes	verb_stem	verb_aspect,verb_finite_tense,verb_mood,participle,converb	-čaγa-/-čege-	pluritative	common	explicit	no	inherit	
 asp_ciqa	verb_aspect	medial	ᠴᠢᠬᠠ	ᠴᠢᠬᠡ		no	verb_stem	verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-čiqa-/-čike-	perfective/completive	common	explicit	no	inherit	
-asp_ski	verb_aspect	medial	ᠰᠬᠢ	ᠰᠬᠢ		yes	verb_stem	verb_finite_tense,verb_mood,participle,converb	-ski-	momentary	common; suffixes after it take front forms regardless of stem (corpus 94%)	explicit+corpus	no	front	
+asp_ski	verb_aspect	medial	ᠰᠬᠢ	ᠰᠬᠢ		yes	verb_stem	verb_finite_tense,verb_mood,participle,converb	-ski-	momentary	common; suffixes after it take front forms regardless of stem	explicit	no	front	
 asp_l_iter	verb_aspect	medial	ᠯ	ᠯ		no	verb_stem	verb_finite_tense,participle,converb	-l-	iterative	rare	explicit	no	inherit	
 asp_ra_mid	verb_aspect	medial	ᠷᠠ	ᠷᠡ		no	verb_stem	verb_finite_tense,participle,converb	-ra-/-re-	middle voice	common	explicit	no	inherit	
 asp_lja	verb_aspect	medial	ᠯᠵᠠ	ᠯᠵᠡ		yes	verb_stem	verb_finite_tense,participle,converb	-lǰa-/-lǰe-	durative of motion	common	explicit	no	inherit	
@@ -79,8 +79,8 @@ fin_m	verb_finite_tense	final	ᠮ	ᠮ	ᠮᠤ(pre-classical)	yes	verb_stem	none	-
 fin_nam	verb_finite_tense	final	ᠨᠠᠮ	ᠨᠡᠮ		yes	verb_stem	particle	-nam/-nem	present	literary	explicit	no	inherit	
 fin_nai	verb_finite_tense	final	ᠨᠠᠢ	ᠨᠡᠢ	ᠨᠤᠤ(fused with interrogative)	yes	verb_stem	particle	-nai/-nei	present, popular	rare	explicit	no	inherit	
 fin_yu	verb_finite_tense	final	ᠶᠤ	ᠶᠦ		yes	verb_stem	particle	-yu/-yü	deductive present	literary	explicit	no	inherit	
-fin_ba	verb_finite_tense	final	ᠪᠠ	ᠪᠡ	ᠪᠤᠤ(fused with interrogative)	optional	verb_stem	particle	-ba/-be	past; connecting vowel only after b, r	common; connecting vowel only after stem-final b (corpus: after r 100% none, n>8000 both splits)	explicit+corpus	no	inherit	ᠪ
-fin_bai	verb_finite_tense	final	ᠪᠠᠢ	ᠪᠡᠢ		optional	verb_stem	particle	-bai/-bei	past	literary; connecting vowel only after stem-final b (corpus: after r 100% none, n>8000 both splits)	explicit+corpus	no	inherit	ᠪ
+fin_ba	verb_finite_tense	final	ᠪᠠ	ᠪᠡ	ᠪᠤᠤ(fused with interrogative)	optional	verb_stem	particle	-ba/-be	past; connecting vowel only after b, r	common; connecting vowel only after stem-final b	explicit	no	inherit	ᠪ
+fin_bai	verb_finite_tense	final	ᠪᠠᠢ	ᠪᠡᠢ		optional	verb_stem	particle	-bai/-bei	past	literary; connecting vowel only after stem-final b	explicit	no	inherit	ᠪ
 fin_luga	verb_finite_tense	final	ᠯᠤᠭ᠎ᠠ	ᠯᠦᠭᠡ	ᠯᠤᠭᠠᠢ(pre-classical),ᠯᠠᠭ᠎ᠠ(pre-classical)	yes	verb_stem	particle	-luγa/-lüge	evidential past	literary	explicit	no	inherit	
 fin_la	verb_finite_tense	final	ᠯᠠ	ᠯᠡ	ᠯᠤᠤ(fused with interrogative)	yes	verb_stem	particle	-la/-le	past, modern	common	explicit	no	inherit	
 fin_lai	verb_finite_tense	final	ᠯᠠᠢ	ᠯᠡᠢ		yes	verb_stem	particle	-lai/-lei	past	common	explicit	no	inherit	
@@ -105,7 +105,7 @@ ptcp_qu	participle	final	ᠬᠤ	ᠬᠦ		no	verb_stem	case,reflexive_possessive,p
 ptcp_qui	participle	final	ᠬᠤᠢ	ᠬᠦᠢ		no	verb_stem	case,reflexive_possessive,personal_possessive,particle	-qui/-küi	future participle, nominal use	common	explicit	no	inherit	
 ptcp_qun	participle	final	ᠬᠤᠨ	ᠬᠦᠨ		no	verb_stem	case	-qun/-kün	plural of -qui, pre-classical	archaic	explicit	no	inherit	
 ptcp_gsan	participle	final	ᠭᠰᠠᠨ	ᠭᠰᠡᠨ		yes	verb_stem	case,reflexive_possessive,personal_possessive,plural,particle	-γsan/-gsen	perfect participle	common	explicit	no	inherit	
-ptcp_dag	participle	final	ᠳᠠᠭ	ᠳᠡᠭ		no	verb_stem	case,reflexive_possessive,personal_possessive,plural,particle	-daγ/-deg	habitual participle	common; no connecting vowel after consonants (corpus 100%, n>20000 both splits)	explicit+corpus	no	inherit	
+ptcp_dag	participle	final	ᠳᠠᠭ	ᠳᠡᠭ		no	verb_stem	case,reflexive_possessive,personal_possessive,plural,particle	-daγ/-deg	habitual participle	common; no connecting vowel after consonants	explicit	no	inherit	
 ptcp_gci	participle	final	ᠭᠴᠢ	ᠭᠴᠢ		yes	verb_stem	case,reflexive_possessive,personal_possessive,plural,particle	-γči/-gči	agent participle	common	explicit	no	inherit	
 ptcp_ga	participle	final	ᠭ᠎ᠠ	ᠭᠡ	ᠭᠠᠢ(pre-classical)	no	verb_stem	case,particle	-γa/-ge	imperfective participle	common; masculine written with MVS	explicit	no	inherit	
 ptcp_i	participle	final	ᠢ	ᠢ		yes	verb_stem	none	-i	present participle, few verbs	rare	explicit	no	inherit	
@@ -117,10 +117,10 @@ cvb_ju	converb	final	ᠵᠤ	ᠵᠦ		no	verb_stem	particle	-ǰu/-ǰü	imperfectiv
 cvb_cu	converb	final	ᠴᠤ	ᠴᠦ		no	verb_stem	particle	-ču/-čü	imperfective converb after b, g, d, r, s	common	explicit	no	inherit	
 cvb_ji	converb	final	ᠵᠢ	ᠵᠢ	ᠴᠢ(after b, g, d, r, s)	no	verb_stem	particle	-ǰi/-či	imperfective converb, non-classical	rare	explicit	no	inherit	
 cvb_gad	converb	final	ᠭᠠᠳ	ᠭᠡᠳ		yes	verb_stem	particle	-γad/-ged	perfective converb	common	explicit	no	inherit	
-cvb_basu	converb	final	ᠪᠠᠰᠤ	ᠪᠡᠰᠦ		optional	verb_stem	particle	-basu/-besü	conditional converb; connecting vowel after b, r	common; connecting vowel only after stem-final b (corpus: after r 100% none, n>8000 both splits)	explicit+corpus	no	inherit	ᠪ
-cvb_bal	converb	final	ᠪᠠᠯ	ᠪᠡᠯ	ᠪᠠᠯᠠ(popular),ᠪᠡᠯᠡ(popular feminine)	optional	verb_stem	particle	-bal/-bel	conditional converb, modern	common; connecting vowel only after stem-final b (corpus: after r 100% none, n>8000 both splits)	explicit+corpus	no	inherit	ᠪ
+cvb_basu	converb	final	ᠪᠠᠰᠤ	ᠪᠡᠰᠦ		optional	verb_stem	particle	-basu/-besü	conditional converb; connecting vowel after b, r	common; connecting vowel only after stem-final b	explicit	no	inherit	ᠪ
+cvb_bal	converb	final	ᠪᠠᠯ	ᠪᠡᠯ	ᠪᠠᠯᠠ(popular),ᠪᠡᠯᠡ(popular feminine)	optional	verb_stem	particle	-bal/-bel	conditional converb, modern	common; connecting vowel only after stem-final b	explicit	no	inherit	ᠪ
 cvb_gasu	converb	final	ᠭᠠᠰᠤ	ᠭᠡᠰᠦ		yes	verb_stem	none	-γasu/-gesü	conditional converb, popular	rare	explicit	no	inherit	
-cvb_bacu	converb	final	ᠪᠠᠴᠤ	ᠪᠡᠴᠦ	ᠪᠠᠴᠢ(popular),ᠪᠡᠴᠢ(popular feminine)	optional	verb_stem	particle	-baču/-bečü	concessive converb	common; connecting vowel only after stem-final b (corpus: after r 100% none, n>8000 both splits)	explicit+corpus	no	inherit	ᠪ
+cvb_bacu	converb	final	ᠪᠠᠴᠤ	ᠪᠡᠴᠦ	ᠪᠠᠴᠢ(popular),ᠪᠡᠴᠢ(popular feminine)	optional	verb_stem	particle	-baču/-bečü	concessive converb	common; connecting vowel only after stem-final b	explicit	no	inherit	ᠪ
 cvb_tala	converb	final	ᠲᠠᠯ᠎ᠠ	ᠲᠡᠯ᠎ᠡ		no	verb_stem	particle	-tala/-tele	terminative converb	common; written with MVS	explicit	no	inherit	
 cvb_gsagar	converb	final	ᠭᠰᠠᠭᠠᠷ	ᠭᠰᠡᠭᠡᠷ		yes	verb_stem	particle	-γsaγar/-gseger	abtemporal converb	common	explicit	no	inherit	
 cvb_magca	converb	final	ᠮᠠᠭᠴᠠ	ᠮᠡᠭᠴᠡ	ᠮᠠᠴᠢ(colloquial),ᠮᠡᠴᠢ(colloquial feminine)	yes	verb_stem	particle	-maγča/-megče	contemporal converb	common	explicit	no	inherit	

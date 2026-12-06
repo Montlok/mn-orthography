@@ -155,7 +155,7 @@ def main() -> None:
         # 支配规则：比簇首低频 50 倍以上、且与之只差廉价字形编辑的成员，即使词表见过也视为异写
         if canon:
             top = max(canon, key=lambda x: freq[x])
-            canon = [w for w in canon if w == top or freq[w] * 50 >= freq[top] or edit_cost(w, top) > 0.8]
+            canon = [w for w in canon if w == top or freq[w] * 50 >= freq[top] or edit_cost(w, top) > 1.5]
         if not canon:
             # 没有达到证据门槛的：取被管线接受且最高频的，置信低
             acc = [w for w in members if status.get(w, ("",))[0].startswith("valid")]
@@ -224,6 +224,10 @@ def main() -> None:
         f.write("skeleton\tcanonical\tanalyses\n")
         for r in seg_rows:
             f.write("\t".join(r) + "\n")
+    with gzip.open(os.path.join(args.out, "normalization.tsv.gz"), "wt", encoding="utf-8") as f:
+        for r in corr_rows:
+            if r[3] in ("misspelling", "lookalike") and r[4] == "high" and r[6] >= 2:
+                f.write(f"{r[0]}\t{r[1]}\t{r[3][0]}\n")
     kinds = collections.Counter(r[3] for r in corr_rows)
     print(f"canonical={len(canonical_set)} normalization rows={len(corr_rows)} {dict(kinds)} unresolved={n_unresolved} compounds={len(comp_rows)} seg_conflicts={len(seg_rows)}")
 

@@ -739,6 +739,50 @@ impl fmt::Display for Category {
 
 /// 内置的归纳词干词典（gzip TSV）。
 pub const STEM_LEXICON_GZ: &[u8] = include_bytes!("../data/morph/stems.tsv.gz");
+/// 内置的写法归一表（gzip TSV：异写、正字、类别 m=误拼 l=同形异码）。
+pub const NORMALIZATION_GZ: &[u8] = include_bytes!("../data/morph/normalization.tsv.gz");
+
+/// 由字形骨架聚类与范式证据得到的写法归一表。
+pub struct Normalization {
+    map: HashMap<String, (String, char)>,
+}
+
+impl Normalization {
+    pub fn embedded() -> Self {
+        use std::io::Read;
+        let mut dec = flate2::read::GzDecoder::new(NORMALIZATION_GZ);
+        let mut text = String::new();
+        dec.read_to_string(&mut text).expect("内置归一表可解压");
+        let mut map = HashMap::new();
+        for line in text.lines() {
+            let mut it = line.split('\t');
+            if let (Some(a), Some(b), Some(k)) = (it.next(), it.next(), it.next()) {
+                map.insert(
+                    a.to_string(),
+                    (b.to_string(), k.chars().next().unwrap_or('m')),
+                );
+            }
+        }
+        Normalization { map }
+    }
+
+    /// 该写法的正字及类别（`m` 误拼、`l` 同形异码）。
+    pub fn lookup(&self, form: &str) -> Option<(&str, char)> {
+        self.map.get(form).map(|(t, k)| (t.as_str(), *k))
+    }
+
+    pub fn is_noncanonical(&self, form: &str) -> bool {
+        self.map.contains_key(form)
+    }
+
+    pub fn len(&self) -> usize {
+        self.map.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.map.is_empty()
+    }
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct StemInfo {
@@ -760,7 +804,11 @@ impl Lexicon {
         let mut dec = flate2::read::GzDecoder::new(STEM_LEXICON_GZ);
         let mut text = String::new();
         dec.read_to_string(&mut text).expect("内置词干词典可解压");
-        Self::from_tsv(&text)
+        let mut lex = Self::from_tsv(&text);
+        // 归一表里的异写不作为词干
+        let norm = Normalization::embedded();
+        lex.stems.retain(|k, _| !norm.is_noncanonical(k));
+        lex
     }
 
     pub fn from_tsv(text: &str) -> Self {

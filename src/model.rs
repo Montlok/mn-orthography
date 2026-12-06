@@ -146,6 +146,7 @@ pub struct Engine {
     pub(crate) spell_index: std::sync::OnceLock<crate::robust::SpellIndex>,
     /// 显性词缀语法 + 归纳词干词典，首次使用时构建。
     morph: std::sync::OnceLock<(crate::morph::Grammar, crate::morph::Lexicon)>,
+    normalization: std::sync::OnceLock<crate::morph::Normalization>,
     pub(crate) spell_ranker: Option<LgbmEnsemble>,
 }
 
@@ -463,6 +464,7 @@ impl Engine {
             lgbm_ctx,
             spell_index: std::sync::OnceLock::new(),
             morph: std::sync::OnceLock::new(),
+            normalization: std::sync::OnceLock::new(),
             spell_ranker: None,
         })
     }
@@ -506,6 +508,12 @@ impl Engine {
                 crate::morph::Lexicon::embedded(),
             )
         })
+    }
+
+    /// 写法归一表（误拼与同形异码 → 正字）。
+    pub fn normalization(&self) -> &crate::morph::Normalization {
+        self.normalization
+            .get_or_init(crate::morph::Normalization::embedded)
     }
 
     /// 词形能否被"已知词干 + 合法词缀链"解释。

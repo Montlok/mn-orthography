@@ -868,6 +868,16 @@ impl Engine {
         stem_ok && suffixes.iter().all(|s| self.suffix_known(s))
     }
 
+    /// 归一表查询：同时尝试标准化后与原始写法的词干。
+    fn norm_lookup(&self, core: &str) -> Option<String> {
+        let core_mvs = core.replace(NNBSP, "\u{180e}");
+        let raw_plain = lookup_form(&split_word(&core_mvs).0).0;
+        let n = self.normalization();
+        n.lookup(&Self::stem_plain(core))
+            .or_else(|| n.lookup(&raw_plain))
+            .map(|(t, _)| t.to_string())
+    }
+
     fn stem_plain(core: &str) -> String {
         let core_mvs = core.replace(NNBSP, "\u{180e}");
         standard_iy(&lookup_form(&split_word(&core_mvs).0).0)
@@ -923,6 +933,16 @@ impl Engine {
             }
         }
         if suffixes_ok {
+            // 归一表命中：语料范式证据确定的正字，作为最低代价候选
+            if let Some(target) = self.norm_lookup(core) {
+                raw.push(Neighbor {
+                    word: format!("{target}{suffix_tail}"),
+                    freq: self.word_freq(&target).max(50),
+                    cost: 0.1,
+                    op: EditOp::Substitute,
+                    rel_pos: 0.5,
+                });
+            }
             // 折叠键完全相同的候选仅差同形码位，交由同形恢复阶段的语境模型裁决。
             for mut nb in self.spell_index().neighbors(&fold_key(&ns)) {
                 if nb.cost > 0.0 {
@@ -1111,13 +1131,25 @@ impl Engine {
         if hyps.is_empty() {
             return Vec::new();
         }
-        let probs: Vec<f64> = match self.spell_ranker.as_ref() {
-            Some(rk) => {
+        // 归一表命中为确定性修正（语料范式证据已定正字），不交给重排模型
+        let table_hit = self.norm_lookup(core);
+        let probs: Vec<f64> = match (self.spell_ranker.as_ref(), table_hit) {
+            (_, Some(target)) => {
+                let hit: Vec<bool> = hyps
+                    .iter()
+                    .map(|h| Self::stem_plain(&h.word) == target)
+                    .collect();
+                let n_other = hit.iter().filter(|x| !**x).count().max(1) as f64;
+                hit.iter()
+                    .map(|&x| if x { 0.97 } else { 0.03 / n_other })
+                    .collect()
+            }
+            (Some(rk), None) => {
                 let raw: Vec<f64> = hyps.iter().map(|h| rk.predict_proba(&h.features)).collect();
                 let z: f64 = raw.iter().sum::<f64>().max(1e-12);
                 raw.iter().map(|p| p / z).collect()
             }
-            None => {
+            (None, None) => {
                 let max_s = hyps
                     .iter()
                     .map(|h| h.features[12])
@@ -1151,8 +1183,13 @@ impl Engine {
 
     /// 判定词元是否进入拼写纠错（含蒙古文字母且处于待确认状态）。
     pub fn needs_spelling(&self, core: &str) -> bool {
-        core.chars().filter(|c| is_mongolian_letter(*c)).count() >= 2
-            && !self.is_confirmed_for_spelling(core)
+        if core.chars().filter(|c| is_mongolian_letter(*c)).count() < 2 {
+            return false;
+        }
+        if self.norm_lookup(core).is_some() {
+            return true;
+        }
+        !self.is_confirmed_for_spelling(core)
     }
 
     fn fix_spelling(
