@@ -87,6 +87,7 @@ def main() -> None:
     detached_freq: collections.Counter[str] = collections.Counter()
     detached_after: collections.Counter[tuple[str, str]] = collections.Counter()
     nominal_evidence: collections.Counter[str] = collections.Counter()
+    head_cells: dict[str, set[str]] = collections.defaultdict(set)
     for tok in iter_tokens(args.corpus, args.max_docs):
         tok = strip_controls(tok)
         tok = re.sub(r"[^\u1820-\u1878\u202f\u180e]", "", tok)
@@ -105,6 +106,7 @@ def main() -> None:
             word_freq[head] += 1
         if rest and is_letter_word(head):
             nominal_evidence[head] += 1
+            head_cells[head].add(rest[0])
         for sfx in rest:
             if is_letter_word(sfx):
                 detached_freq[sfx] += 1
@@ -112,6 +114,10 @@ def main() -> None:
                     detached_after[(head[-1], sfx)] += 1
 
     types = {w: c for w, c in word_freq.items() if c >= args.min_type_count}
+    # 列：词身、词次、后接过的不同分写词缀数、带分写词缀出现的次数
+    with open(os.path.join(args.out, "types.tsv"), "w", encoding="utf-8") as f:
+        for w, c in sorted(types.items(), key=lambda kv: -kv[1]):
+            f.write(f"{w}\t{c}\t{len(head_cells.get(w, ()))}\t{nominal_evidence.get(w, 0)}\n")
     print(f"tokens types={len(word_freq)} kept={len(types)}", file=sys.stderr)
     folded_types: dict[str, int] = collections.Counter()
     for w, c in types.items():

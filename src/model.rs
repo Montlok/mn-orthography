@@ -490,6 +490,16 @@ impl Engine {
         self.spell_ranker.is_some()
     }
 
+    /// 西里尔词头交叉核实的动词词根（词首形式）。
+    pub fn verified_verb_roots(&self) -> impl Iterator<Item = &str> {
+        self.cyr_roots.values().map(String::as_str)
+    }
+
+    /// 西里尔词头交叉核实的整词。
+    pub fn verified_words(&self) -> impl Iterator<Item = &str> {
+        self.cyr_dict.values().map(String::as_str)
+    }
+
     pub fn vocab_len(&self) -> usize {
         self.vocab.len()
     }

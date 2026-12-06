@@ -14,7 +14,9 @@ use mn_orthography::metrics::{
     score_lexnorm_by_slice, score_ocr_page, to_multilexnorm_tsv, OcrCounts,
 };
 use mn_orthography::model::{Engine, EngineMode};
+use mn_orthography::morph::{Grammar, Inducer, StemKind};
 use mn_orthography::robust::{FixOptions, SeparatorPolicy, SpellMode};
+use mn_orthography::rules::standard_iy;
 use mn_orthography::table::{
     build_classes_from_files, fold_u_to_o, is_ou_group, score_std_rate, standardize_files,
     StandardTableFile,
@@ -149,6 +151,44 @@ enum Commands {
         /// 仅输出检测到的编码名称（`unicode` / `menksoft` / `mixed`）。
         #[arg(long)]
         detect: bool,
+    },
+
+    /// 按显性词缀语法枚举词形的全部合法切分（词干 + 词缀链）。
+    Morph {
+        /// 待分析的词（可多个）。
+        words: Vec<String>,
+
+        /// 以 JSON 输出。
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// 在词形频表上用期望最大化推断词干词典（输入 TSV：词形、词次）。
+    #[command(hide = true)]
+    MorphInduce {
+        /// 词形频表路径。
+        #[arg(short, long)]
+        counts: PathBuf,
+
+        /// 输出目录（stems.tsv、segmentations.tsv、unexplained.tsv）。
+        #[arg(short, long)]
+        out: PathBuf,
+
+        /// 迭代轮数。
+        #[arg(long, default_value_t = 6)]
+        iters: usize,
+
+        /// 最低词次，低于此值的词形不参与归纳。
+        #[arg(long, default_value_t = 3)]
+        min_count: u32,
+
+        /// 不使用内置模型里的西里尔核实词干作为先验。
+        #[arg(long)]
+        no_prior: bool,
+
+        /// 调试：打印这些词形各分析的得分与后验。
+        #[arg(long)]
+        explain: Vec<String>,
     },
 
     /// 导出拼写候选重排训练特征（输入 JSONL 每行含 `prev`、`word`、`next`、`gold`）。
@@ -524,6 +564,182 @@ fn run(cli: Cli) -> io::Result<()> {
             stdout.flush()?;
         }
 
+        Commands::Morph { words, json } => {
+            let g = Grammar::embedded();
+            let mut all = Vec::new();
+            for w in &words {
+                let analyses = g.analyze(w);
+                if json {
+                    let items: Vec<serde_json::Value> = analyses
+                        .iter()
+                        .map(|a| {
+                            serde_json::json!({
+                                "stem": a.stem,
+                                "chain": a.chain.iter().map(|s| {
+                                    let r = g.rule(s.rule);
+                                    serde_json::json!({
+                                        "id": r.id,
+                                        "category": r.category.name(),
+                                        "connect_vowel": s.connect_vowel,
+                                        "start": s.start,
+                                    })
+                                }).collect::<Vec<_>>(),
+                            })
+                        })
+                        .collect();
+                    all.push(serde_json::json!({"word": w, "analyses": items}));
+                } else {
+                    println!("{w}");
+                    for a in &analyses {
+                        println!("  {}", a.describe(&g));
+                    }
+                }
+            }
+            if json {
+                println!("{}", serde_json::to_string_pretty(&all)?);
+            }
+        }
+        Commands::MorphInduce {
+            counts,
+            out,
+            iters,
+            min_count,
+            no_prior,
+            explain,
+        } => {
+            let g = Grammar::embedded();
+            let mut ind = Inducer::new(&g);
+            if !no_prior {
+                let engine = load_engine(model_path, EngineMode::Hybrid)?;
+                let (mut nv, mut nn) = (0usize, 0usize);
+                for r in engine.verified_verb_roots() {
+                    ind.add_prior(r, StemKind::Verb);
+                    nv += 1;
+                }
+                for w in engine.verified_words() {
+                    if !(w.ends_with("ᠬᠤ") || w.ends_with("ᠬᠦ")) {
+                        ind.add_prior(w, StemKind::Nominal);
+                        nn += 1;
+                    }
+                }
+                eprintln!("先验：动词干 {nv}，名词 {nn}");
+            }
+            let reader = BufReader::new(File::open(&counts)?);
+            let mut n_words = 0usize;
+            for line in reader.lines() {
+                let line = line?;
+                let mut it = line.split('\t');
+                let (Some(w), Some(c)) = (it.next(), it.next()) else {
+                    continue;
+                };
+                let c: u32 = c.trim().parse().unwrap_or(0);
+                let n_cells: f64 = it.next().and_then(|x| x.trim().parse().ok()).unwrap_or(0.0);
+                let cell_weight: f64 = it.next().and_then(|x| x.trim().parse().ok()).unwrap_or(0.0);
+                if c < min_count || w.is_empty() {
+                    continue;
+                }
+                // 统一词尾 ᠶ/ᠢ 写法；独立成 token 的分写词缀不是词。
+                let w = standard_iy(w);
+                if g.is_detached_form(&w) {
+                    continue;
+                }
+                ind.add_word(&w, c as f64);
+                ind.add_cells(&w, n_cells, cell_weight);
+                n_words += 1;
+            }
+            eprintln!("词形 {n_words}，迭代 {iters} 轮");
+            let t0 = std::time::Instant::now();
+            ind.run(iters);
+            eprintln!(
+                "归纳完成，用时 {:.1}s，词干 {}",
+                t0.elapsed().as_secs_f64(),
+                ind.stems.len()
+            );
+            for w in &explain {
+                eprintln!("{w}");
+                for (d, s, p) in ind.explain(w) {
+                    let stem = d.split('+').next().unwrap_or("");
+                    let types = ind.stems.get(stem).map(|e| e.types).unwrap_or(0.0);
+                    eprintln!("  {d:40} score={s:8.2} post={p:.3} stem_types={types:.2}");
+                }
+            }
+            fs::create_dir_all(&out)?;
+            let mut ws = BufWriter::new(File::create(out.join("stems.tsv"))?);
+            writeln!(
+                ws,
+                "stem\tkind\tweight\ttypes\tverb\tnominal\tbare\tconnect_used\tconnect_slots"
+            )?;
+            let mut entries: Vec<_> = ind.stems.values().collect();
+            entries.sort_by(|a, b| {
+                b.types
+                    .partial_cmp(&a.types)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+            for e in entries {
+                if e.types < 0.5 {
+                    continue;
+                }
+                writeln!(
+                    ws,
+                    "{}\t{:?}\t{:.1}\t{:.2}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}",
+                    e.stem,
+                    e.kind(),
+                    e.weight,
+                    e.types,
+                    e.verb_weight,
+                    e.nominal_weight,
+                    e.bare_weight,
+                    e.connect_used,
+                    e.connect_slots
+                )?;
+            }
+            let mut wseg = BufWriter::new(File::create(out.join("segmentations.tsv"))?);
+            let mut wun = BufWriter::new(File::create(out.join("unexplained.tsv"))?);
+            let (
+                mut tok_total,
+                mut tok_chain,
+                mut tok_known_bare,
+                mut tok_nominal,
+                mut tok_unexplained,
+            ) = (0.0, 0.0, 0.0, 0.0, 0.0);
+            for (w, c, best) in ind.best() {
+                tok_total += c;
+                match best {
+                    Some(a) if !a.chain.is_empty() => {
+                        tok_chain += c;
+                        writeln!(wseg, "{w}\t{}\t{c}", a.describe(&g))?;
+                    }
+                    Some(a) => {
+                        // 裸词：词干被其他词形复用（绑定范式）或接过 ≥2 种分写词缀（分写范式）视为已解释。
+                        let reused = ind
+                            .stems
+                            .get(&a.stem)
+                            .map(|e| e.types > 1.5)
+                            .unwrap_or(false);
+                        if reused {
+                            tok_known_bare += c;
+                        } else if ind.cells_of(w) >= 2.0 {
+                            tok_nominal += c;
+                        } else {
+                            tok_unexplained += c;
+                            writeln!(wun, "{w}\t{c}")?;
+                        }
+                        writeln!(wseg, "{w}\t{}\t{c}", a.describe(&g))?;
+                    }
+                    None => {
+                        tok_unexplained += c;
+                        writeln!(wun, "{w}\t{c}")?;
+                    }
+                }
+            }
+            eprintln!(
+                "覆盖：词干+词缀 {:.1}%，复用裸词干 {:.1}%，仅分写范式名词 {:.1}%，未解释 {:.1}%（按词次）",
+                100.0 * tok_chain / tok_total,
+                100.0 * tok_known_bare / tok_total,
+                100.0 * tok_nominal / tok_total,
+                100.0 * tok_unexplained / tok_total
+            );
+        }
         Commands::SpellFeatures { input, out } => {
             let engine = load_engine(model_path, EngineMode::Hybrid)?;
             let reader = BufReader::new(File::open(input)?);
