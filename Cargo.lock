@@ -220,22 +220,15 @@ dependencies = [
 
 [[package]]
 name = "mn-orthography"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "clap",
  "flate2",
- "mongol-norm",
  "serde",
  "serde_json",
  "sha2",
  "unicode-normalization",
 ]
-
-[[package]]
-name = "mongol-norm"
-version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "146045cf01723f2c438e538b843a6c69a52b6f05dff143000b9fb0f46c4ed83d"
 
 [[package]]
 name = "once_cell_polyfill"

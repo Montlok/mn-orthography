@@ -126,7 +126,11 @@ pub fn build_classes_from_files<P: AsRef<Path>>(
     paths: &[P],
     min_count: u64,
     share: f64,
-) -> io::Result<(BTreeMap<String, String>, HashMap<String, HashMap<String, u64>>, BuildStats)> {
+) -> io::Result<(
+    BTreeMap<String, String>,
+    HashMap<String, HashMap<String, u64>>,
+    BuildStats,
+)> {
     let mut counts: HashMap<String, u64> = HashMap::new();
     for p in paths {
         let reader = BufReader::new(File::open(p)?);
@@ -217,11 +221,11 @@ pub fn standardize_text(
                             out.push_str(target);
                             out.push_str(&part[pos + word.len()..]);
                             counts.words_changed += 1;
-                            counts.letters_changed += word
-                                .chars()
-                                .zip(target.chars())
-                                .filter(|(a, b)| a != b)
-                                .count() as u64;
+                            counts.letters_changed +=
+                                word.chars()
+                                    .zip(target.chars())
+                                    .filter(|(a, b)| a != b)
+                                    .count() as u64;
                             continue;
                         }
                     }

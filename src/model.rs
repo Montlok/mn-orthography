@@ -4,8 +4,8 @@
 use std::collections::HashMap;
 use std::io::{self, ErrorKind, Read};
 
+use crate::norm::Shaper;
 use flate2::read::GzDecoder;
-use mongol_norm::Shaper;
 use serde::{Deserialize, Serialize};
 
 use crate::lgbm::{read_u16, read_u32, read_u64, read_u8, LgbmEnsemble};
@@ -23,6 +23,7 @@ use crate::shaping::{
 use crate::translit::tr;
 
 const EMBEDDED_MODEL_GZ: &[u8] = include_bytes!("../data/orthography.bin.gz");
+const EMBEDDED_SPELL_RANKER_GZ: &[u8] = include_bytes!("../data/spell_ranker.bin.gz");
 
 /// 正字法推理架构模式。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
@@ -107,19 +108,19 @@ pub struct PredictionItem {
 }
 
 pub struct Engine {
-    shaper: Shaper,
+    pub(crate) shaper: Shaper,
     pub mode: EngineMode,
     pub dominance: f64,
     pub oov_threshold: f64,
     pub ctx_ratio_threshold: f64,
 
-    vocab: Vec<VocabEntry>,
-    word_to_id: HashMap<String, u32>,
+    pub(crate) vocab: Vec<VocabEntry>,
+    pub(crate) word_to_id: HashMap<String, u32>,
     folded_prefix_index: Vec<(String, u32)>,
 
-    formal_stems: HashMap<String, u32>,
-    ctx_stems: HashMap<String, u32>,
-    gege_attested: HashMap<String, ()>,
+    pub(crate) formal_stems: HashMap<String, u32>,
+    pub(crate) ctx_stems: HashMap<String, u32>,
+    pub(crate) gege_attested: HashMap<String, ()>,
 
     classes: HashMap<ShapeKey, Vec<(String, u32)>>,
     table_spellings: HashMap<String, String>,
@@ -137,6 +138,9 @@ pub struct Engine {
 
     lgbm_oov: LgbmEnsemble,
     lgbm_ctx: LgbmEnsemble,
+
+    pub(crate) spell_index: std::sync::OnceLock<crate::robust::SpellIndex>,
+    pub(crate) spell_ranker: Option<LgbmEnsemble>,
 }
 
 fn read_str(bytes: &[u8], cursor: &mut usize) -> io::Result<String> {
@@ -178,14 +182,16 @@ fn read_front_coded_strings(bytes: &[u8], cursor: &mut usize) -> io::Result<Vec<
 }
 
 impl Engine {
-    /// 以默认混合模式（`EngineMode::Hybrid`）加载内置的压缩模型。
+    /// 以默认混合模式（`EngineMode::Hybrid`）加载内置的压缩模型与拼写候选重排模型。
     pub fn embedded() -> io::Result<Self> {
-        Self::from_gzip_bytes(EMBEDDED_MODEL_GZ, EngineMode::Hybrid)
+        Self::embedded_with_mode(EngineMode::Hybrid)
     }
 
-    /// 以指定的 [`EngineMode`] 加载内置的压缩模型。
+    /// 以指定的 [`EngineMode`] 加载内置的压缩模型与拼写候选重排模型。
     pub fn embedded_with_mode(mode: EngineMode) -> io::Result<Self> {
-        Self::from_gzip_bytes(EMBEDDED_MODEL_GZ, mode)
+        let mut engine = Self::from_gzip_bytes(EMBEDDED_MODEL_GZ, mode)?;
+        engine.load_spell_ranker(EMBEDDED_SPELL_RANKER_GZ)?;
+        Ok(engine)
     }
 
     /// 解压并加载 `MNOR` v1 格式的 gzip 模型字节流。
@@ -307,7 +313,10 @@ impl Engine {
             let mut by_len: HashMap<usize, Vec<String>> = HashMap::new();
             for (sp, cnt) in &vec_entries {
                 if *cnt >= 3 && !sp.contains(MVS) {
-                    by_len.entry(sp.chars().count()).or_default().push(sp.clone());
+                    by_len
+                        .entry(sp.chars().count())
+                        .or_default()
+                        .push(sp.clone());
                 }
             }
             for members in by_len.into_values() {
@@ -445,7 +454,40 @@ impl Engine {
             right_punct,
             lgbm_oov,
             lgbm_ctx,
+            spell_index: std::sync::OnceLock::new(),
+            spell_ranker: None,
         })
+    }
+
+    /// 加载拼写候选重排模型（可为 gzip 压缩；`MNSR` 格式：4 字节魔数、`u16` 版本、`u16` 特征维数、LightGBM 树集成）。
+    pub fn load_spell_ranker(&mut self, bytes: &[u8]) -> io::Result<()> {
+        if bytes.starts_with(&[0x1f, 0x8b]) {
+            let mut raw = Vec::new();
+            GzDecoder::new(bytes).read_to_end(&mut raw)?;
+            return self.load_spell_ranker(&raw);
+        }
+        if bytes.len() < 8 || &bytes[..4] != b"MNSR" {
+            return Err(io::Error::new(
+                ErrorKind::InvalidData,
+                "invalid spell ranker magic",
+            ));
+        }
+        let mut cursor = 4usize;
+        let version = read_u16(bytes, &mut cursor)?;
+        let n_feat = read_u16(bytes, &mut cursor)? as usize;
+        if version != 1 || n_feat != crate::robust::SPELL_FEATURES {
+            return Err(io::Error::new(
+                ErrorKind::InvalidData,
+                format!("unsupported spell ranker v{version} with {n_feat} features"),
+            ));
+        }
+        self.spell_ranker = Some(LgbmEnsemble::decode(bytes, &mut cursor)?);
+        Ok(())
+    }
+
+    /// 是否已加载拼写候选重排模型。
+    pub fn has_spell_ranker(&self) -> bool {
+        self.spell_ranker.is_some()
     }
 
     pub fn vocab_len(&self) -> usize {
@@ -467,7 +509,7 @@ impl Engine {
             || self.gege_attested.contains_key(plain_word)
     }
 
-    fn bigram_count(&self, left: &str, right: &str) -> u32 {
+    pub(crate) fn bigram_count(&self, left: &str, right: &str) -> u32 {
         let Some(&id1) = self.word_to_id.get(left) else {
             return 0;
         };
@@ -657,7 +699,7 @@ impl Engine {
         self.standard_suffixes_opts(stem, suffixes, by_sound, true)
     }
 
-    fn is_known_word_or_root(&self, plain_word: &str) -> bool {
+    pub(crate) fn is_known_word_or_root(&self, plain_word: &str) -> bool {
         if self.canonical_particles.contains_key(plain_word)
             || self.formal_stems.get(plain_word).copied().unwrap_or(0) >= 2
         {
@@ -722,7 +764,10 @@ impl Engine {
         if raw_body.chars().any(is_variation_selector) || has_loan_letter(raw_body) {
             return raw_body.to_string();
         }
-        if !raw_body.chars().all(|c| ('\u{1820}'..='\u{18aa}').contains(&c)) {
+        if !raw_body
+            .chars()
+            .all(|c| ('\u{1820}'..='\u{18aa}').contains(&c))
+        {
             return raw_body.to_string();
         }
 
@@ -793,11 +838,10 @@ impl Engine {
                         || (matches!(chars[i], 'ᠠ' | 'ᠣ' | 'ᠤ')
                             && matches!(chars[i + 1], 'ᠬ' | 'ᠭ'))
                 });
-                let any_front_velar = (0..chars.len().saturating_sub(1))
-                    .any(|i| matches!(chars[i], 'ᠬ' | 'ᠭ') && matches!(chars[i + 1], 'ᠡ' | 'ᠥ' | 'ᠦ'));
-                if locked_b
-                    && !any_front_velar
-                    && (plain.ends_with("ᠪᠠ") || plain.ends_with("ᠪᠠᠢ"))
+                let any_front_velar = (0..chars.len().saturating_sub(1)).any(|i| {
+                    matches!(chars[i], 'ᠬ' | 'ᠭ') && matches!(chars[i + 1], 'ᠡ' | 'ᠥ' | 'ᠦ')
+                });
+                if locked_b && !any_front_velar && (plain.ends_with("ᠪᠠ") || plain.ends_with("ᠪᠠᠢ"))
                 {
                     target_harmony = Some(VowelClass::Back);
                 }
@@ -908,7 +952,8 @@ impl Engine {
             return true;
         }
         if has_loan_letter(&pa) {
-            return self.table_spellings.get(&fold_ou(&pa)).map(String::as_str) == Some(pb.as_str());
+            return self.table_spellings.get(&fold_ou(&pa)).map(String::as_str)
+                == Some(pb.as_str());
         }
         if glyph_mode {
             if self.formal_stems.get(&pa).copied().unwrap_or(0) >= 5 && own_share > 0.05 {
@@ -918,9 +963,7 @@ impl Engine {
         }
 
         let kinds = edit_kinds(&pa, &pb);
-        let only_ou_iy = kinds
-            .iter()
-            .all(|&k| k == "ou" || k == "oeue" || k == "iy");
+        let only_ou_iy = kinds.iter().all(|&k| k == "ou" || k == "oeue" || k == "iy");
         if only_ou_iy {
             if self.is_attested_anywhere(&pa) && dom_share < 0.92 {
                 return false;
@@ -1019,10 +1062,7 @@ impl Engine {
                 // Poppe §224：以喉音 `ᠭ` 起始的使动与副动词后缀（`-ᠭᠤᠯ/-ᠭᠦᠯ`、`-ᠭᠠᠳ/-ᠭᠡᠳ`、`-ᠭᠠᠷᠠᠢ/-ᠭᠡᠷᠡᠢ`）
                 // 连接在元音、双元音或流音 `ᠯ/ᠷ` 结尾的动词词根之后。
                 if suf_cand.starts_with('ᠭ')
-                    && matches!(
-                        suf_cand,
-                        "ᠭᠤᠯ" | "ᠭᠦᠯ" | "ᠭᠠᠳ" | "ᠭᠡᠳ" | "ᠭᠠᠷᠠᠢ" | "ᠭᠡᠷᠡᠢ"
-                    )
+                    && matches!(suf_cand, "ᠭᠤᠯ" | "ᠭᠦᠯ" | "ᠭᠠᠳ" | "ᠭᠡᠳ" | "ᠭᠠᠷᠠᠢ" | "ᠭᠡᠷᠡᠢ")
                 {
                     let last_rc = raw_root_chars[root_len - 1];
                     if !is_vowel(last_rc) && !matches!(last_rc, 'ᠯ' | 'ᠷ' | 'ᠶ') {
@@ -1055,41 +1095,47 @@ impl Engine {
                         }
                     }
                 } else if root_len >= 4 {
-                    if let Some(ref_sp) =
-                        self.cyr_roots.get(&vk_root).or_else(|| self.cyr_dict.get(&vk_root))
+                    if let Some(ref_sp) = self
+                        .cyr_roots
+                        .get(&vk_root)
+                        .or_else(|| self.cyr_dict.get(&vk_root))
                     {
-                    let ref_chars: Vec<char> = ref_sp.chars().collect();
-                    if ref_chars.len() == root_len {
-                        let mut r_chars = raw_root_chars.to_vec();
-                        if glyph_mode
-                            && matches!(r_chars[0], 'ᠲ' | 'ᠳ')
-                            && matches!(ref_chars[0], 'ᠲ' | 'ᠳ')
-                        {
-                            r_chars[0] = ref_chars[0];
-                        }
-                        let ov = r_chars.iter().position(|&c| is_vowel(c));
-                        let rv = ref_chars.iter().copied().find(|&c| is_vowel(c));
-                        let mut lgbm_ok = true;
-                        if let (Some(ov_idx), Some(mut ref_v)) = (ov, rv) {
-                            if matches!(r_chars[ov_idx], 'ᠣ' | 'ᠤ' | 'ᠥ' | 'ᠦ')
-                                && matches!(ref_v, 'ᠣ' | 'ᠤ' | 'ᠥ' | 'ᠦ')
+                        let ref_chars: Vec<char> = ref_sp.chars().collect();
+                        if ref_chars.len() == root_len {
+                            let mut r_chars = raw_root_chars.to_vec();
+                            if glyph_mode
+                                && matches!(r_chars[0], 'ᠲ' | 'ᠳ')
+                                && matches!(ref_chars[0], 'ᠲ' | 'ᠳ')
                             {
-                                if front_lock && matches!(ref_v, 'ᠣ' | 'ᠤ') {
-                                    ref_v = to_front_vowel(ref_v);
-                                }
-                                if ref_v != r_chars[ov_idx]
-                                    && !self.lgbm_confirms_first_vowel(&plain_chars, ov_idx, ref_v)
+                                r_chars[0] = ref_chars[0];
+                            }
+                            let ov = r_chars.iter().position(|&c| is_vowel(c));
+                            let rv = ref_chars.iter().copied().find(|&c| is_vowel(c));
+                            let mut lgbm_ok = true;
+                            if let (Some(ov_idx), Some(mut ref_v)) = (ov, rv) {
+                                if matches!(r_chars[ov_idx], 'ᠣ' | 'ᠤ' | 'ᠥ' | 'ᠦ')
+                                    && matches!(ref_v, 'ᠣ' | 'ᠤ' | 'ᠥ' | 'ᠦ')
                                 {
-                                    lgbm_ok = false;
-                                } else {
-                                    r_chars[ov_idx] = ref_v;
+                                    if front_lock && matches!(ref_v, 'ᠣ' | 'ᠤ') {
+                                        ref_v = to_front_vowel(ref_v);
+                                    }
+                                    if ref_v != r_chars[ov_idx]
+                                        && !self.lgbm_confirms_first_vowel(
+                                            &plain_chars,
+                                            ov_idx,
+                                            ref_v,
+                                        )
+                                    {
+                                        lgbm_ok = false;
+                                    } else {
+                                        r_chars[ov_idx] = ref_v;
+                                    }
                                 }
                             }
+                            if lgbm_ok {
+                                chosen_root = Some(r_chars.into_iter().collect());
+                            }
                         }
-                        if lgbm_ok {
-                            chosen_root = Some(r_chars.into_iter().collect());
-                        }
-                    }
                     }
                 }
 
@@ -1290,8 +1336,9 @@ impl Engine {
                 }
             }
 
-            let (chosen_body, src) =
-                self.choose_body(body_raw, prev_stem, next_stem, prev_cue, "", true, glyph_mode);
+            let (chosen_body, src) = self.choose_body(
+                body_raw, prev_stem, next_stem, prev_cue, "", true, glyph_mode,
+            );
             let mut cls = definite_class(&chosen_body);
             if cls.is_none() && has_non_palatal_front_velar(&chosen_body) {
                 cls = Some(VowelClass::Front);
@@ -1366,40 +1413,41 @@ impl Engine {
                 let own_formal = self.formal_stems.get(&plain_lookup).copied().unwrap_or(0);
                 let own_f_share = (own_formal as f64) / (grp_formal_tot.max(1) as f64);
                 if own_f_share <= 0.12 {
-                if let Some(own_idx) = group.iter().position(|m| m == &plain_lookup) {
-                    let probs: Vec<f64> = group
-                        .iter()
-                        .map(|c| {
-                            let f = self.ctx_features(
-                                c,
-                                group,
-                                prev_stem,
-                                next_stem,
-                                prev_cue,
-                                trail_punct,
-                            );
-                            self.lgbm_ctx.predict_proba(&f)
-                        })
-                        .collect();
-                    let mut best_idx = 0usize;
-                    for (i, &p) in probs.iter().enumerate() {
-                        if p > probs[best_idx] {
-                            best_idx = i;
+                    if let Some(own_idx) = group.iter().position(|m| m == &plain_lookup) {
+                        let probs: Vec<f64> = group
+                            .iter()
+                            .map(|c| {
+                                let f = self.ctx_features(
+                                    c,
+                                    group,
+                                    prev_stem,
+                                    next_stem,
+                                    prev_cue,
+                                    trail_punct,
+                                );
+                                self.lgbm_ctx.predict_proba(&f)
+                            })
+                            .collect();
+                        let mut best_idx = 0usize;
+                        for (i, &p) in probs.iter().enumerate() {
+                            if p > probs[best_idx] {
+                                best_idx = i;
+                            }
                         }
-                    }
-                    let own_prob = probs[own_idx].max(1e-4);
-                    let best_prob = probs[best_idx];
-                    if best_idx != own_idx
-                        && (best_prob / own_prob) >= self.ctx_ratio_threshold
-                        && best_prob >= 0.90
-                    {
-                        if let Some(proj) = project_to_raw(s_body, &group[best_idx]) {
-                            if self.allowed_stem_edit(s_body, &proj, 100, 0.95, 0.0, glyph_mode) {
-                                return (proj, "lgbm_ctx");
+                        let own_prob = probs[own_idx].max(1e-4);
+                        let best_prob = probs[best_idx];
+                        if best_idx != own_idx
+                            && (best_prob / own_prob) >= self.ctx_ratio_threshold
+                            && best_prob >= 0.90
+                        {
+                            if let Some(proj) = project_to_raw(s_body, &group[best_idx]) {
+                                if self.allowed_stem_edit(s_body, &proj, 100, 0.95, 0.0, glyph_mode)
+                                {
+                                    return (proj, "lgbm_ctx");
+                                }
                             }
                         }
                     }
-                }
                 }
             }
         }
@@ -1434,8 +1482,9 @@ impl Engine {
                 let dom_share = (dom_cnt as f64) / (full_class_tot as f64);
                 let ts = self.table_spellings.get(&fold_ou(&plain_lookup));
 
-                if let Some(&(_, own_cnt)) =
-                    filtered.iter().find(|&&(sp, _)| sp == plain_lookup.as_str())
+                if let Some(&(_, own_cnt)) = filtered
+                    .iter()
+                    .find(|&&(sp, _)| sp == plain_lookup.as_str())
                 {
                     let own_share = (own_cnt as f64) / (full_class_tot as f64);
                     if full_class_tot >= 25 && dom_share >= 0.91 && own_share <= 0.09 {
@@ -1554,9 +1603,8 @@ impl Engine {
                         let cand_str: String = chars.into_iter().collect();
                         if let Some(cand_raw) = project_to_raw(s_body, &cand_str) {
                             let cand_harm = self.harmonize_body_laws(&cand_raw, has_mvs_tail);
-                            if self.allowed_stem_edit(
-                                s_body, &cand_harm, 35, 0.95, 0.0, glyph_mode,
-                            ) {
+                            if self.allowed_stem_edit(s_body, &cand_harm, 35, 0.95, 0.0, glyph_mode)
+                            {
                                 return (cand_harm, "cyrillic+lgbm");
                             }
                         }
@@ -1580,7 +1628,11 @@ impl Engine {
                 return (lgbm_out, "lgbm_oov");
             }
         }
-        let src = if harm != s_body { "harmony_law" } else { "none" };
+        let src = if harm != s_body {
+            "harmony_law"
+        } else {
+            "none"
+        };
         (harm, src)
     }
 
@@ -1592,7 +1644,18 @@ impl Engine {
         let plain_std = standard_iy(&plain);
         if matches!(
             plain_std.as_str(),
-            "ᠪᠣᠯ" | "ᠪᠤᠯ" | "ᠪᠠ" | "ᠪᠡ" | "ᠳᠠ" | "ᠳᠡ" | "ᠤᠤ" | "ᠦᠦ" | "ᠴᠤ" | "ᠴᠦ" | "ᠣᠨ" | "ᠲᠣ"
+            "ᠪᠣᠯ"
+                | "ᠪᠤᠯ"
+                | "ᠪᠠ"
+                | "ᠪᠡ"
+                | "ᠳᠠ"
+                | "ᠳᠡ"
+                | "ᠤᠤ"
+                | "ᠦᠦ"
+                | "ᠴᠤ"
+                | "ᠴᠦ"
+                | "ᠣᠨ"
+                | "ᠲᠣ"
         ) {
             return false;
         }
@@ -1604,11 +1667,11 @@ impl Engine {
     }
 
     #[inline]
-    fn is_word_space(ch: char) -> bool {
+    pub(crate) fn is_word_space(ch: char) -> bool {
         ch.is_whitespace() && ch != NNBSP
     }
 
-    fn split_whitespace_preserving(text: &str) -> Vec<(bool, &str)> {
+    pub(crate) fn split_whitespace_preserving(text: &str) -> Vec<(bool, &str)> {
         let mut out = Vec::new();
         let mut last = 0usize;
         let mut in_ws: Option<bool> = None;
@@ -1764,10 +1827,8 @@ impl Engine {
             if (first_ch == MVS || first_ch == NNBSP) && prev_fixed_mvs.is_some() {
                 let p_prev = prev_fixed_mvs.as_deref().unwrap_or("");
                 let rest = &orig_core[first_ch.len_utf8()..];
-                let seps_rest: Vec<char> = rest
-                    .chars()
-                    .filter(|&c| c == MVS || c == NNBSP)
-                    .collect();
+                let seps_rest: Vec<char> =
+                    rest.chars().filter(|&c| c == MVS || c == NNBSP).collect();
                 let rest_mvs = rest.replace(NNBSP, "\u{180e}");
                 let sub_parts: Vec<String> = rest_mvs
                     .split(MVS)
@@ -1824,8 +1885,7 @@ impl Engine {
                     let sep_ch = suf_part.chars().next().unwrap_or(MVS);
                     let suf_after = &suf_part[sep_ch.len_utf8()..];
                     let suf_body = suf_after.replace(NNBSP, "\u{180e}");
-                    let suf_list: Vec<String> =
-                        suf_body.split(MVS).map(str::to_string).collect();
+                    let suf_list: Vec<String> = suf_body.split(MVS).map(str::to_string).collect();
                     let fixed_sufs = self.standard_suffixes(&fixed_st, &suf_list, true);
                     let cand_suf = fixed_sufs.join("\u{180e}");
                     let new_tok = if same_shape_true(&self.shaper, &cand_suf, &suf_body, true) {
@@ -1890,28 +1950,27 @@ impl Engine {
                     (core_mvs.clone(), "none".to_string())
                 }
             } else {
-                let (prev_stem, prev_cue) =
-                    if idx == 0 || Self::is_clause_end(slots[idx - 1].trail) {
-                        ("<s>".to_string(), String::new())
+                let (prev_stem, prev_cue) = if idx == 0 || Self::is_clause_end(slots[idx - 1].trail)
+                {
+                    ("<s>".to_string(), String::new())
+                } else {
+                    let (p_st, p_sf) = split_word(prev_fixed_mvs.as_deref().unwrap_or(""));
+                    let ps = if p_st.is_empty() {
+                        "<s>".to_string()
                     } else {
-                        let (p_st, p_sf) =
-                            split_word(prev_fixed_mvs.as_deref().unwrap_or(""));
-                        let ps = if p_st.is_empty() {
-                            "<s>".to_string()
-                        } else {
-                            standard_iy(&lookup_form(&p_st).0)
-                        };
-                        let pc = if let Some(last_s) = p_sf.last() {
-                            standard_iy(&lookup_form(last_s).0)
-                        } else if ps.ends_with("ᠭᠰᠠᠨ") {
-                            "ᠭᠰᠠᠨ".to_string()
-                        } else if ps.ends_with("ᠭᠰᠡᠨ") {
-                            "ᠭᠰᠡᠨ".to_string()
-                        } else {
-                            String::new()
-                        };
-                        (ps, pc)
+                        standard_iy(&lookup_form(&p_st).0)
                     };
+                    let pc = if let Some(last_s) = p_sf.last() {
+                        standard_iy(&lookup_form(last_s).0)
+                    } else if ps.ends_with("ᠭᠰᠠᠨ") {
+                        "ᠭᠰᠠᠨ".to_string()
+                    } else if ps.ends_with("ᠭᠰᠡᠨ") {
+                        "ᠭᠰᠡᠨ".to_string()
+                    } else {
+                        String::new()
+                    };
+                    (ps, pc)
+                };
 
                 let next_stem = if idx + 1 >= slots.len() || Self::is_clause_end(trail) {
                     "</s>".to_string()
@@ -1925,18 +1984,10 @@ impl Engine {
                     }
                 };
 
-                let (new_stem, st_src) = self.choose_stem(
-                    &stem,
-                    &prev_stem,
-                    &next_stem,
-                    &prev_cue,
-                    trail,
-                    glyph_mode,
-                );
-                let harm_sufs =
-                    self.standard_suffixes_opts(&new_stem, &sufs, true, same_rendering);
-                let vow_sufs =
-                    self.standard_suffixes_opts(&new_stem, &sufs, false, same_rendering);
+                let (new_stem, st_src) =
+                    self.choose_stem(&stem, &prev_stem, &next_stem, &prev_cue, trail, glyph_mode);
+                let harm_sufs = self.standard_suffixes_opts(&new_stem, &sufs, true, same_rendering);
+                let vow_sufs = self.standard_suffixes_opts(&new_stem, &sufs, false, same_rendering);
 
                 let mut candidates: Vec<(String, Vec<String>)> = vec![
                     (new_stem.clone(), harm_sufs.clone()),
@@ -2026,7 +2077,10 @@ impl Engine {
         let mut tot_w = 0usize;
         let mut extra = 0usize;
         for (ns, gs) in normal.iter().zip(glyph.iter()) {
-            for (a, b) in ns.split(Self::is_word_space).zip(gs.split(Self::is_word_space)) {
+            for (a, b) in ns
+                .split(Self::is_word_space)
+                .zip(gs.split(Self::is_word_space))
+            {
                 let ca = split_token_punctuation(a).1;
                 let cb = split_token_punctuation(b).1;
                 if ca.chars().count() >= 2 {
@@ -2193,11 +2247,19 @@ impl Engine {
                 }
             }
             if let Some(ref pst) = prev_stem_opt {
-                for item in self.suggest_suffixes_for_stem(pst).into_iter().take(k / 2 + 1) {
+                for item in self
+                    .suggest_suffixes_for_stem(pst)
+                    .into_iter()
+                    .take(k / 2 + 1)
+                {
                     out.push(item);
                 }
             }
-            out.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
+            out.sort_by(|a, b| {
+                b.score
+                    .partial_cmp(&a.score)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
             out.truncate(k);
             return out;
         }
@@ -2253,15 +2315,14 @@ impl Engine {
                 0.0
             };
             let dict_bonus = if entry.in_dictionary { 0.8 } else { 0.0 };
-            let len_penalty = (entry.word.chars().count().saturating_sub(plain_pref.chars().count())
-                as f64)
+            let len_penalty = (entry
+                .word
+                .chars()
+                .count()
+                .saturating_sub(plain_pref.chars().count()) as f64)
                 * 0.08;
             let eff_freq = (entry.formal_count as f64) + 0.35 * (entry.ctx_count as f64);
-            let score = (eff_freq + 1.0).ln()
-                + bi_bonus
-                + exact_bonus
-                + dict_bonus
-                - len_penalty;
+            let score = (eff_freq + 1.0).ln() + bi_bonus + exact_bonus + dict_bonus - len_penalty;
             candidates_map.insert(*vid, score);
         }
 

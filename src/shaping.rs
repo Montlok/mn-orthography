@@ -1,6 +1,6 @@
 //! 基于 UTN #57 / GB/T 25914-2023（`mongol-norm`）的书写单元字形等价判定与原位槽位投影。
 
-use mongol_norm::{Locale, Shaper, WrittenUnit};
+use crate::norm::{Locale, Shaper, WrittenUnit};
 
 pub const MVS: char = '\u{180e}';
 pub const NNBSP: char = '\u{202f}';
@@ -24,7 +24,10 @@ pub fn is_loan_letter(ch: char) -> bool {
 #[inline]
 pub fn is_mongolian_letter(ch: char) -> bool {
     ('\u{1820}'..='\u{18aa}').contains(&ch)
-        && !matches!(ch, '\u{180b}' | '\u{180c}' | '\u{180d}' | '\u{180e}' | '\u{180f}')
+        && !matches!(
+            ch,
+            '\u{180b}' | '\u{180c}' | '\u{180d}' | '\u{180e}' | '\u{180f}'
+        )
 }
 
 #[inline]
@@ -254,7 +257,9 @@ pub fn pair_kind(a: char, b: char) -> &'static str {
     match (x, y) {
         ('ᠣ', 'ᠤ') => "ou",
         ('ᠥ', 'ᠦ') => "oeue",
-        ('ᠠ', 'ᠡ') | ('ᠣ', 'ᠥ') | ('ᠣ', 'ᠦ') | ('ᠤ', 'ᠥ') | ('ᠤ', 'ᠦ') => "harmony",
+        ('ᠠ', 'ᠡ') | ('ᠣ', 'ᠥ') | ('ᠣ', 'ᠦ') | ('ᠤ', 'ᠥ') | ('ᠤ', 'ᠦ') => {
+            "harmony"
+        }
         ('ᠲ', 'ᠳ') => "td",
         ('ᠢ', 'ᠶ') => "iy",
         ('ᠬ', 'ᠭ') => "gq",

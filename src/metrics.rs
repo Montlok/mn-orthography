@@ -9,7 +9,9 @@ use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::shaping::{is_mongolian_letter, pair_kind};
-use crate::table::{core, is_separator, round4, split_with_separators, O_CHAR, OE_CHAR, U_CHAR, UE_CHAR};
+use crate::table::{
+    core, is_separator, round4, split_with_separators, OE_CHAR, O_CHAR, UE_CHAR, U_CHAR,
+};
 
 pub const KINDS_ORDER: &[&str] = &["ou", "oeue", "harmony", "td", "iy", "gq", "other"];
 
@@ -575,10 +577,7 @@ pub fn ocr_words(text: &str) -> Vec<String> {
             cleaned.push(ch);
         }
     }
-    cleaned
-        .split_whitespace()
-        .map(|s| s.to_string())
-        .collect()
+    cleaned.split_whitespace().map(|s| s.to_string()).collect()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -750,9 +749,7 @@ pub fn finalize_ocr_rates(counts: &OcrCounts) -> OcrRateResult {
         oeue_per_occurrence: round4((counts.mis_oeue as f64) / (counts.occ_oeue.max(1) as f64)),
         oeue_misused: counts.mis_oeue,
         oeue_occurrences: counts.occ_oeue,
-        rate_per_100_letters: round4(
-            100.0 * ((counts.mis_ou + counts.mis_oeue) as f64) / denom,
-        ),
+        rate_per_100_letters: round4(100.0 * ((counts.mis_ou + counts.mis_oeue) as f64) / denom),
         direction: counts.direction.clone(),
         skipped_spans: if counts.skipped_spans > 0 {
             Some(counts.skipped_spans)

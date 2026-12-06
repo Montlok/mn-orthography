@@ -14,8 +14,8 @@ use mn_orthography::rules::{to_front_str, FinalSound, ParticleCase, VowelClass};
 use mn_orthography::shaping::{default_shaper, same_shape_true, MVS, NNBSP};
 use mn_orthography::table::{
     build_classes_from_files, core, fold_u_to_o, round4, score_std_rate, split_with_separators,
-    standardize_files, standardize_text, units, StandardTableFile, StandardizeCounts, O_CHAR,
-    OE_CHAR, U_CHAR, UE_CHAR,
+    standardize_files, standardize_text, units, StandardTableFile, StandardizeCounts, OE_CHAR,
+    O_CHAR, UE_CHAR, U_CHAR,
 };
 use mn_orthography::{from_latin, tr, CheckStatus, Engine, EngineMode, PredictionKind};
 
@@ -65,8 +65,18 @@ fn utn57_shaping_and_lookalike_guards() {
     let shaper = default_shaper();
     assert!(same_shape_true(&shaper, "ᠮᠣᠩᠭᠣᠯ", "ᠮᠣᠩᠭᠤᠯ", false));
     assert!(same_shape_true(&shaper, "ᠦᠭᠡ", "ᠥᠭᠡ", false));
-    assert!(same_shape_true(&shaper, "ᠮᠣᠩᠭᠣᠯ\u{202f}ᠤᠨ", "ᠮᠣᠩᠭᠣᠯ\u{202f}ᠦᠨ", false));
-    assert!(!same_shape_true(&shaper, "ᠵᠢᠱᠢᠶ\u{180e}ᠡ", "ᠵᠢᠰᠢᠶ\u{180e}ᠡ", true));
+    assert!(same_shape_true(
+        &shaper,
+        "ᠮᠣᠩᠭᠣᠯ\u{202f}ᠤᠨ",
+        "ᠮᠣᠩᠭᠣᠯ\u{202f}ᠦᠨ",
+        false
+    ));
+    assert!(!same_shape_true(
+        &shaper,
+        "ᠵᠢᠱᠢᠶ\u{180e}ᠡ",
+        "ᠵᠢᠰᠢᠶ\u{180e}ᠡ",
+        true
+    ));
     assert!(!same_shape_true(&shaper, "ᠲᠣᠯᠢ", "ᠳᠤᠯᠢ", false));
     assert!(same_shape_true(&shaper, "ᠲᠣᠯᠢ", "ᠳᠤᠯᠢ", true));
 }
@@ -168,7 +178,10 @@ fn phonological_laws_fvs_and_natlib_front_velars() {
     assert_eq!(engine.correct_text("ᠭᠠᠵᠠᠷ\u{202f}ᠲᠦ"), "ᠭᠠᠵᠠᠷ\u{202f}ᠲᠤ");
     assert_eq!(engine.correct_text("ᠦᠨᠳᠦᠰᠦᠨ\u{202f}ᠤ"), "ᠦᠨᠳᠦᠰᠦᠨ\u{202f}ᠦ");
     assert_eq!(engine.correct_grammar("ᠭᠠᠵᠠᠷ\u{202f}ᠳᠤ"), "ᠭᠠᠵᠠᠷ\u{202f}ᠲᠤ");
-    assert_eq!(engine.correct_grammar("ᠦᠨᠳᠦᠰᠦᠨ\u{202f}ᠤᠨ"), "ᠦᠨᠳᠦᠰᠦᠨ\u{202f}ᠦ");
+    assert_eq!(
+        engine.correct_grammar("ᠦᠨᠳᠦᠰᠦᠨ\u{202f}ᠤᠨ"),
+        "ᠦᠨᠳᠦᠰᠦᠨ\u{202f}ᠦ"
+    );
 
     // 自由变体选择符槽位保持与词末辅音后元音 `ᠢ` 规则
     assert_eq!(engine.correct_text("ᠶ᠋ᠶ"), "ᠶ᠋ᠢ");
@@ -239,7 +252,10 @@ fn dictionary_checker_and_input_predictor() {
 
     // 边界输入与多级链式格附加成分校验
     assert_eq!(engine.correct_text(""), "");
-    assert_eq!(engine.correct_text("  ASCII 123 中文\n\t"), "  ASCII 123 中文\n\t");
+    assert_eq!(
+        engine.correct_text("  ASCII 123 中文\n\t"),
+        "  ASCII 123 中文\n\t"
+    );
     assert_eq!(
         engine.correct_grammar("ᠭᠠᠵᠠᠷ\u{202f}ᠳᠤ\u{202f}ᠪᠠᠨ"),
         "ᠭᠠᠵᠠᠷ\u{202f}ᠲᠤ\u{202f}ᠪᠠᠨ"
@@ -496,7 +512,10 @@ fn standard_benchmarks_and_strict_invariants() {
         let (p_laws, ms_laws) = run_engine(&engine_laws);
         let (p_hyb, ms_hyb) = run_engine(&engine_hybrid);
 
-        println!("=== MultiLexNorm {split}.jsonl ({} sentences) ===", gold.len());
+        println!(
+            "=== MultiLexNorm {split}.jsonl ({} sentences) ===",
+            gold.len()
+        );
         for (name, preds, ms) in [
             ("table", &p_table, 0.0),
             ("pure_lgbm", &p_lgbm, ms_lgbm),
@@ -526,10 +545,8 @@ fn standard_benchmarks_and_strict_invariants() {
 
         // 3. 标准输入法预测评测（留出干净句子集 352 句：按键节省率 KSR@1/3/5、同形翻转前缀 Recall@5、格词缀 Hit@1/3 及微秒级延迟）
         if split == "test" {
-            let clean_sents: Vec<&mn_orthography::metrics::GoldSentence> = gold
-                .iter()
-                .filter(|s| s.slice == "corrected")
-                .collect();
+            let clean_sents: Vec<&mn_orthography::metrics::GoldSentence> =
+                gold.iter().filter(|s| s.slice == "corrected").collect();
             let mut total_stem_chars = 0usize;
             let mut saved_k1 = 0usize;
             let mut saved_k3 = 0usize;
@@ -622,7 +639,10 @@ fn standard_benchmarks_and_strict_invariants() {
                 }
             }
             latencies_us.sort_unstable();
-            let p50 = latencies_us.get(latencies_us.len() / 2).copied().unwrap_or(0);
+            let p50 = latencies_us
+                .get(latencies_us.len() / 2)
+                .copied()
+                .unwrap_or(0);
             let p99 = latencies_us
                 .get((latencies_us.len() * 99) / 100)
                 .copied()

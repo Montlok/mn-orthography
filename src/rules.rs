@@ -79,7 +79,9 @@ pub fn final_kind(text: &str) -> Option<FinalSound> {
                 }
                 'ᠨ' => Some(FinalSound::N),
                 'ᠩ' | 'ᠯ' | 'ᠮ' => Some(FinalSound::SonorantD),
-                'ᠪ' | 'ᠭ' | 'ᠳ' | 'ᠷ' | 'ᠰ' | 'ᠲ' | 'ᢉ' => Some(FinalSound::ObstruentT),
+                'ᠪ' | 'ᠭ' | 'ᠳ' | 'ᠷ' | 'ᠰ' | 'ᠲ' | 'ᢉ' => {
+                    Some(FinalSound::ObstruentT)
+                }
                 _ => None,
             };
         }
@@ -174,7 +176,11 @@ pub fn split_token_punctuation(token: &str) -> (&str, &str, &str) {
         None => (token, "", ""),
         Some(fb) => {
             let start = prev_sep_byte.unwrap_or(fb);
-            (&token[..start], &token[start..last_end_byte], &token[last_end_byte..])
+            (
+                &token[..start],
+                &token[start..last_end_byte],
+                &token[last_end_byte..],
+            )
         }
     }
 }
@@ -455,7 +461,11 @@ fn f32_round(v: f64) -> f64 {
 }
 
 /// 为 `lgbm_oov` 树集成提取 28 维音位配列与构词特征向量（保持 `f32` 舍入精度以对齐训练端数值）。
-pub fn extract_oov_slot_features(plain_chars: &[char], pos: usize, slot_kind: SlotKind) -> [f64; 28] {
+pub fn extract_oov_slot_features(
+    plain_chars: &[char],
+    pos: usize,
+    slot_kind: SlotKind,
+) -> [f64; 28] {
     let n = plain_chars.len();
     let vowels: Vec<usize> = plain_chars
         .iter()
@@ -506,12 +516,11 @@ pub fn extract_oov_slot_features(plain_chars: &[char], pos: usize, slot_kind: Sl
     let next_ch = get_ch(p_isize + 1);
     let next2_ch = get_ch(p_isize + 2);
 
-    let is_causative_gul =
-        if matches!(prev_ch, Some('ᠬ' | 'ᠭ')) && next_ch == Some('ᠯ') {
-            1.0
-        } else {
-            0.0
-        };
+    let is_causative_gul = if matches!(prev_ch, Some('ᠬ' | 'ᠭ')) && next_ch == Some('ᠯ') {
+        1.0
+    } else {
+        0.0
+    };
     let ends_with_qu = if n >= 2
         && plain_chars[n - 2] == 'ᠬ'
         && matches!(plain_chars[n - 1], 'ᠤ' | 'ᠦ' | 'ᠣ' | 'ᠥ')
@@ -520,9 +529,21 @@ pub fn extract_oov_slot_features(plain_chars: &[char], pos: usize, slot_kind: Sl
     } else {
         0.0
     };
-    let ends_with_n = if plain_chars.last() == Some(&'ᠨ') { 1.0 } else { 0.0 };
-    let ends_with_l = if plain_chars.last() == Some(&'ᠯ') { 1.0 } else { 0.0 };
-    let ends_with_r = if plain_chars.last() == Some(&'ᠷ') { 1.0 } else { 0.0 };
+    let ends_with_n = if plain_chars.last() == Some(&'ᠨ') {
+        1.0
+    } else {
+        0.0
+    };
+    let ends_with_l = if plain_chars.last() == Some(&'ᠯ') {
+        1.0
+    } else {
+        0.0
+    };
+    let ends_with_r = if plain_chars.last() == Some(&'ᠷ') {
+        1.0
+    } else {
+        0.0
+    };
 
     let mut is_harmony_front = 0.0;
     for &ch in plain_chars.iter().rev() {
@@ -536,10 +557,9 @@ pub fn extract_oov_slot_features(plain_chars: &[char], pos: usize, slot_kind: Sl
         }
     }
 
-    let bg_left = (((folded_char_code(get_ch(p_isize - 2)) * 131) + folded_char_code(prev_ch))
-        & 1023) as f64;
-    let bg_right =
-        (((folded_char_code(next_ch) * 131) + folded_char_code(next2_ch)) & 1023) as f64;
+    let bg_left =
+        (((folded_char_code(get_ch(p_isize - 2)) * 131) + folded_char_code(prev_ch)) & 1023) as f64;
+    let bg_right = (((folded_char_code(next_ch) * 131) + folded_char_code(next2_ch)) & 1023) as f64;
     let bg_mid = (((folded_char_code(prev_ch) * 131) + folded_char_code(next_ch)) & 1023) as f64;
 
     let raw = [
