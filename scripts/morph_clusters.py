@@ -212,9 +212,30 @@ def main() -> None:
         f.write("skeleton\tcanonical\tanalyses\n")
         for r in seg_rows:
             f.write("\t".join(r) + "\n")
+    # 入表规则：目标须经管线确认，源词未被确认；
+    # ᠢ/ᠶ 同形编码不定方向；元音和谐整体翻转属于换词，不入表
+    strong = {"valid_formal", "valid_dictionary", "valid_morphology", "valid_loan_or_proper"}
+    front, back = set("ᠡᠥᠦ"), set("ᠠᠣᠤ")
+
+    def harmony(w: str) -> str:
+        f, b = any(c in front for c in w), any(c in back for c in w)
+        return "f" if f and not b else "b" if b and not f else "x"
+
+    def table_row(r) -> bool:
+        form, target = r[0], r[1]
+        return (
+            r[3] in ("misspelling", "lookalike")
+            and r[4] == "high"
+            and r[6] >= 2
+            and status.get(target, ("",))[0] in strong
+            and status.get(form, ("",))[0] in ("unlisted_stem", "orthographic_mismatch")
+            and form.replace("ᠶ", "ᠢ") != target.replace("ᠶ", "ᠢ")
+            and {harmony(form), harmony(target)} != {"f", "b"}
+        )
+
     with gzip.open(os.path.join(args.out, "normalization.tsv.gz"), "wt", encoding="utf-8") as f:
         for r in corr_rows:
-            if r[3] in ("misspelling", "lookalike") and r[4] == "high" and r[6] >= 2:
+            if table_row(r):
                 f.write(f"{r[0]}\t{r[1]}\t{r[3][0]}\n")
     kinds = collections.Counter(r[3] for r in corr_rows)
     print(f"canonical={len(canonical_set)} normalization rows={len(corr_rows)} {dict(kinds)} unresolved={n_unresolved} compounds={len(comp_rows)} seg_conflicts={len(seg_rows)}")
