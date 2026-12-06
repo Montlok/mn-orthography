@@ -50,7 +50,7 @@ pl_s	plural	final	ᠰ	ᠰ		no	noun_stem	case,reflexive_possessive,personal_posse
 pl_d	plural	final	ᠳ	ᠳ		no	noun_stem	case,reflexive_possessive,personal_possessive	-d	plural replacing stem-final n, r, l, or after -či/-γči	common	explicit	yes	inherit	
 pl_cud	plural	final	ᠴᠤᠳ	ᠴᠦᠳ		no	noun_stem	case,reflexive_possessive,personal_possessive	-čud/-čüd	plural of human groups	common	explicit	no	inherit	
 pl_tan	plural	final	ᠲᠠᠨ	ᠲᠡᠨ		no	noun_stem	case,reflexive_possessive,personal_possessive	-tan/-ten	collective plural; plural of -tai	common	explicit	no	inherit	
-pl_n_ci	plural	final	ᠨ	ᠨ		no	noun_stem	case	-n	plural of -či/-γči agent nouns	common	explicit	no	inherit	
+pl_n_ci	plural	final	ᠨ	ᠨ		no	noun_stem	case	-n	plural after i	common; only on agent nouns in -či/-γči and on -tai (final i kept)	explicit	no	inherit	
 pl_nad	plural	detached	ᠨᠠᠳ	ᠨᠡᠳ		no	noun_stem	case	-nad/-ned	plural, Secret History	archaic	explicit	no	inherit	
 pl_mad	plural	final	ᠮᠠᠳ	ᠮᠡᠳ		no	noun_stem	case	-mad/-med	collective plural, fossilized	rare	explicit	no	inherit	
 caus_ga	verb_voice	medial	ᠭᠠ	ᠭᠡ		no	verb_stem	verb_voice,verb_aspect,verb_finite_tense,verb_mood,participle,converb,deriv_noun_from_verb	-γa-/-ge-	causative after vowel, l, r	common	explicit	no	inherit	

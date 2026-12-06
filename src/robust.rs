@@ -189,6 +189,11 @@ pub(crate) struct Neighbor {
     rel_pos: f64,
 }
 
+/// 错误模型邻域的总代价预算（允许两次廉价编辑或一次任意编辑）。
+const MORPH_EDIT_BUDGET: f64 = 2.0;
+/// 词表里没有、仅靠形态分析确认的候选所允许的最大代价。
+const MORPH_ONLY_BUDGET: f64 = 1.2;
+
 /// 拼写重排特征维数。
 pub const SPELL_FEATURES: usize = 20;
 
@@ -484,7 +489,7 @@ impl Engine {
             || self.ctx_stems.get(norm_stem).copied().unwrap_or(0) >= 2
             || self.gege_attested.contains_key(norm_stem)
             || has_loan_letter(norm_stem)
-            || self.is_known_word_or_root(norm_stem)
+            || self.is_known_word_or_root_opt(norm_stem, false)
     }
 
     fn suffix_known(&self, suffix: &str) -> bool {
@@ -493,7 +498,8 @@ impl Engine {
         }
         let (plain, _) = lookup_form(suffix);
         let ps = standard_iy(&plain);
-        self.formal_stems.get(&ps).copied().unwrap_or(0) >= 2 || self.is_known_word_or_root(&ps)
+        self.formal_stems.get(&ps).copied().unwrap_or(0) >= 2
+            || self.is_known_word_or_root_opt(&ps, false)
     }
 
     /// 判断蒙古文核心串（可含 `NNBSP/MVS` 连接的附加成分）是否为已确认词形。
@@ -823,9 +829,10 @@ impl Engine {
                 let accept = if unambiguous {
                     fl >= 20 && (fg as u64) * 20 < fl as u64
                 } else {
+                    // 粘连形式是否"本身就是个词"按词表判定：高产派生词缀会让形态分析永远给出可能的读法
                     fg == 0
                         && fl >= 50
-                        && !self.is_known_word_or_root(&standard_iy(head))
+                        && !self.is_known_word_or_root_opt(&standard_iy(head), false)
                         && self
                             .standard_suffixes_opts(
                                 &left_form,
@@ -857,7 +864,7 @@ impl Engine {
             || self.ctx_stems.get(&ns).copied().unwrap_or(0) >= 2
             || self.gege_attested.contains_key(&ns)
             || (has_loan_letter(&ns) && self.word_freq(&ns) >= 1)
-            || self.is_known_word_or_root(&ns);
+            || self.is_known_word_or_root_opt(&ns, false);
         stem_ok && suffixes.iter().all(|s| self.suffix_known(s))
     }
 
@@ -923,6 +930,60 @@ impl Engine {
                     raw.push(nb);
                 }
             }
+            // 错误模型 ∘ 形态接受：按字形混淆代价枚举邻域，词表或形态分析任一确认即为候选，
+            // 这样词表里没有的屈折形式（词干 + 合法词缀链）也能被生成。
+            // 只在折叠词表给不出任何候选时启用，避免与高置信的词表候选竞争。
+            let vocab_has_candidates = raw.iter().any(|nb| nb.cost > 0.0);
+            // 自适应深度：一步编辑已有候选时不再展开第二步
+            let mut neighborhood = if vocab_has_candidates {
+                HashMap::new()
+            } else {
+                crate::morph::Grammar::edit_neighborhood_depth(&ns, MORPH_EDIT_BUDGET, 1)
+            };
+            let any_hit = neighborhood.keys().any(|w| {
+                w != &ns
+                    && (self.word_freq(w) > 0
+                        || (self.morph().1.has_stem_prefix(w) && self.morph_accepts(w)))
+            });
+            if !vocab_has_candidates && !any_hit {
+                neighborhood =
+                    crate::morph::Grammar::edit_neighborhood_depth(&ns, MORPH_EDIT_BUDGET, 2);
+            }
+            for (w, cost) in neighborhood {
+                if w == ns || !w.chars().all(is_mongolian_letter) {
+                    continue;
+                }
+                let vocab_freq = self.word_freq(&w);
+                let morph_freq = if vocab_freq == 0 {
+                    if cost > MORPH_ONLY_BUDGET {
+                        continue;
+                    }
+                    let (g, lex) = self.morph();
+                    if !lex.has_stem_prefix(&w) {
+                        continue;
+                    }
+                    match g
+                        .analyze_ranked(&w, lex)
+                        .into_iter()
+                        .find(|r| r.stem_known && !r.analysis.chain.iter().any(|sg| sg.glued))
+                    {
+                        Some(r) => lex
+                            .get(&r.analysis.stem)
+                            .map(|i| i.types as u32 * 8)
+                            .unwrap_or(8),
+                        None => continue,
+                    }
+                } else {
+                    0
+                };
+                raw.push(Neighbor {
+                    word: format!("{w}{suffix_tail}"),
+                    freq: vocab_freq.max(morph_freq),
+                    cost,
+                    op: EditOp::Substitute,
+                    rel_pos: 0.5,
+                });
+            }
         }
         let mut dedup: HashMap<String, Neighbor> = HashMap::new();
         for nb in raw {
@@ -955,7 +1016,7 @@ impl Engine {
         };
         let orig_freq = self.word_freq(&ns);
         let orig_loan = has_loan_letter(&ns) as u8 as f64;
-        let orig_morph = self.is_known_word_or_root(&ns) as u8 as f64;
+        let orig_morph = self.is_known_word_or_root_opt(&ns, false) as u8 as f64;
         let bg_prev_orig = bg(&prev_s, &ns);
         let bg_orig_next = bg(&ns, &next_s);
 

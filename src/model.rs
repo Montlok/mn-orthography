@@ -196,7 +196,8 @@ impl Engine {
     /// 以指定的 [`EngineMode`] 加载内置的压缩模型与拼写候选重排模型。
     pub fn embedded_with_mode(mode: EngineMode) -> io::Result<Self> {
         let mut engine = Self::from_gzip_bytes(EMBEDDED_MODEL_GZ, mode)?;
-        engine.load_spell_ranker(EMBEDDED_SPELL_RANKER_GZ)?;
+        // 内置重排模型与当前特征维数不一致时退回启发式打分，不阻断引擎构建
+        let _ = engine.load_spell_ranker(EMBEDDED_SPELL_RANKER_GZ);
         Ok(engine)
     }
 
@@ -746,6 +747,12 @@ impl Engine {
     }
 
     pub(crate) fn is_known_word_or_root(&self, plain_word: &str) -> bool {
+        self.is_known_word_or_root_opt(plain_word, true)
+    }
+
+    /// 同上；`use_morph=false` 时不用形态分析兜底（拼写阶段的免检判定用它，
+    /// 让词表之外、仅形态上成立的词形仍进入候选重排，由模型权衡是否保留）。
+    pub(crate) fn is_known_word_or_root_opt(&self, plain_word: &str, use_morph: bool) -> bool {
         if self.canonical_particles.contains_key(plain_word)
             || self.formal_stems.get(plain_word).copied().unwrap_or(0) >= 2
         {
@@ -789,7 +796,7 @@ impl Engine {
             }
         }
         // 兜底：显性词缀语法 + 归纳词干词典的完整形态分析
-        self.morph_accepts(plain_word)
+        use_morph && self.morph_accepts(plain_word)
     }
 
     fn has_three_consecutive_vowels(plain: &str) -> bool {

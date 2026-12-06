@@ -491,7 +491,11 @@ impl Grammar {
 
     /// 同 [`analyze`](Self::analyze)，`allow_glued` 时额外允许分写词缀连写在词尾（标记 `glued`）。
     pub fn analyze_with(&self, word: &str, allow_glued: bool) -> Vec<Analysis> {
-        let letters: Vec<char> = word.chars().collect();
+        // 只看字母：自由变体选择符、MVS、零宽连接符不参与形态分析
+        let letters: Vec<char> = word
+            .chars()
+            .filter(|c| ('\u{1820}'..='\u{1878}').contains(c))
+            .collect();
         let mut out = Vec::new();
         if letters.is_empty() {
             return out;
@@ -595,6 +599,15 @@ impl Grammar {
                     }
                     let v = letters[stem_end - 1];
                     if !matches!(v, 'ᠠ' | 'ᠡ' | 'ᠤ' | 'ᠦ') {
+                        continue;
+                    }
+                    // 连接元音只出现在辅音收尾的词干之后
+                    if stem_end < 2
+                        || matches!(
+                            letters[stem_end - 2],
+                            'ᠠ' | 'ᠡ' | 'ᠢ' | 'ᠣ' | 'ᠤ' | 'ᠥ' | 'ᠦ' | 'ᠧ'
+                        )
+                    {
                         continue;
                     }
                     // 限定条件：如 -ᠪᠠ 只在词干末 ᠪ 之后出现连接元音（ᠠᠪᠤᠪᠠ）。
@@ -780,6 +793,28 @@ impl Lexicon {
         self.stems.get(stem)
     }
 
+    /// 词形是否存在长度 ≥2 的前缀是词典词干（含词干末 ᠨ 脱落的情形）。
+    /// 用作形态分析前的廉价过滤：没有这样的前缀就不可能被"已知词干 + 词缀链"接受。
+    pub fn has_stem_prefix(&self, word: &str) -> bool {
+        let letters: Vec<char> = word.chars().collect();
+        let mut buf = String::with_capacity(word.len() + 3);
+        for (i, ch) in letters.iter().enumerate() {
+            buf.push(*ch);
+            if i >= 1 {
+                if self.stems.contains_key(&buf) {
+                    return true;
+                }
+                buf.push('ᠨ');
+                let hit = self.stems.contains_key(&buf);
+                buf.pop();
+                if hit {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     pub fn len(&self) -> usize {
         self.stems.len()
     }
@@ -812,14 +847,26 @@ impl Grammar {
                 let need = a.stem_kind(self);
                 let mut score = 0.0;
                 let mut stem_known = false;
+                let stem_len = a.stem.chars().count();
                 match info {
                     Some(i) => {
                         score += (1.0 + i.types as f64).ln();
                         let compatible = kind_compatible(i.kind, need) || need == StemKind::Any;
-                        if compatible {
+                        // 短词干带词缀时要求更强的范式证据：一字母词干不带链；
+                        // 二字母需 ≥10 个范式格且类别明确；三字母 ≥3；更长 ≥2。
+                        let enough = a.chain.is_empty()
+                            || match stem_len {
+                                0 | 1 => false,
+                                2 => i.types >= 10 && i.kind != StemKind::Any,
+                                3 => i.types >= 3,
+                                _ => i.types >= 2,
+                            };
+                        if compatible && enough {
                             stem_known = true;
-                        } else {
+                        } else if !compatible {
                             score -= 3.0;
+                        } else {
+                            score -= 2.0;
                         }
                         // 动词干裸出现只有命令式一种读法，略降。
                         if a.chain.is_empty() && i.kind == StemKind::Verb {
@@ -861,6 +908,22 @@ impl Grammar {
                     if seg.n_restored {
                         score -= 0.5;
                     }
+                    // 派生词缀多已词汇化进词干词典，运行时分析里给予劣势
+                    if matches!(
+                        r.category,
+                        Category::DerivNounFromVerb
+                            | Category::DerivNounFromNoun
+                            | Category::DerivVerbFromNoun
+                            | Category::DerivVerbFromVerb
+                    ) {
+                        score -= 1.0;
+                    }
+                }
+                // 一两个字母的词干几乎只能是代词或少数单音节词，带长链时不可信
+                if stem_len <= 2 && a.chain.len() >= 2 {
+                    score -= 3.0;
+                } else if stem_len <= 2 && !a.chain.is_empty() {
+                    score -= 1.0;
                 }
                 RankedAnalysis {
                     analysis: a,
@@ -882,6 +945,221 @@ impl Grammar {
         self.analyze_ranked(word, lexicon)
             .iter()
             .any(|r| r.stem_known && !r.analysis.chain.iter().any(|s| s.glued))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 错误模型：加权字形编辑 ∘ 形态接受
+// ---------------------------------------------------------------------------
+
+/// 字形层面的替换代价。齿形字母（ᠠ ᠡ ᠢ ᠨ）之间的增删替换是电子文本里最常见的错误，
+/// 其次是 ᠤ/ᠦ、ᠣ/ᠥ、ᠬ/ᠭ、ᠲ/ᠳ、ᠶ/ᠢ 这类形近或同位字母。
+fn substitution_cost(a: char, b: char) -> f64 {
+    if a == b {
+        return 0.0;
+    }
+    let pair = |x: char, y: char| (a == x && b == y) || (a == y && b == x);
+    if pair('ᠠ', 'ᠡ') || pair('ᠤ', 'ᠦ') || pair('ᠣ', 'ᠥ') {
+        0.4
+    } else if pair('ᠤ', 'ᠣ') || pair('ᠦ', 'ᠥ') || pair('ᠶ', 'ᠢ') {
+        0.6
+    } else if pair('ᠬ', 'ᠭ') || pair('ᠲ', 'ᠳ') {
+        0.7
+    } else if matches!(a, 'ᠠ' | 'ᠡ' | 'ᠢ' | 'ᠨ') && matches!(b, 'ᠠ' | 'ᠡ' | 'ᠢ' | 'ᠨ')
+    {
+        0.8
+    } else if pair('ᠴ', 'ᠵ')
+        || pair('ᠰ', 'ᠱ')
+        || pair('ᠪ', 'ᠫ')
+        || pair('ᠭ', 'ᠺ')
+        || pair('ᠬ', 'ᠺ')
+        || pair('ᠸ', 'ᠹ')
+        || pair('ᠵ', 'ᠽ')
+        || pair('ᠴ', 'ᠼ')
+        || pair('ᠲ', 'ᠲ')
+    {
+        1.0
+    } else if pair('ᠠ', 'ᠤ') || pair('ᠡ', 'ᠦ') || pair('ᠷ', 'ᠯ') || pair('ᠤ', 'ᠸ') || pair('ᠦ', 'ᠸ')
+    {
+        1.2
+    } else {
+        2.0
+    }
+}
+
+fn indel_cost(c: char) -> f64 {
+    match c {
+        'ᠠ' | 'ᠡ' | 'ᠢ' | 'ᠨ' => 0.8,
+        'ᠤ' | 'ᠦ' | 'ᠣ' | 'ᠥ' => 1.0,
+        'ᠶ' | 'ᠭ' => 1.2,
+        _ => 2.0,
+    }
+}
+
+const TRANSPOSE_COST: f64 = 1.5;
+const HARMONY_FLIP_COST: f64 = 0.8;
+const EDIT_ALPHABET: &str = "ᠠᠡᠢᠣᠤᠥᠦᠨᠩᠪᠫᠬᠭᠮᠯᠰᠱᠲᠳᠴᠵᠶᠷᠸᠺᠹᠽᠼ";
+
+/// 错误模型生成的纠错候选。
+#[derive(Clone, Debug)]
+pub struct MorphCandidate {
+    pub word: String,
+    /// 加权字形编辑代价。
+    pub cost: f64,
+    /// 最优形态分析及其得分。
+    pub analysis: RankedAnalysis,
+}
+
+impl Grammar {
+    /// 代价不超过 `max_cost` 的字形编辑邻域（词形 → 最小代价），不做形态过滤。
+    ///
+    /// 第一步编辑不限类型；第二步只允许廉价编辑（≤1.0），使齿计数类双重错误可达而搜索空间受控。
+    pub fn edit_neighborhood(word: &str, max_cost: f64) -> HashMap<String, f64> {
+        Self::edit_neighborhood_depth(word, max_cost, 2)
+    }
+
+    /// 同上，但限定最多 `max_depth` 步编辑（第二步只允许代价 ≤1.0 的廉价编辑）。
+    pub fn edit_neighborhood_depth(
+        word: &str,
+        max_cost: f64,
+        max_depth: usize,
+    ) -> HashMap<String, f64> {
+        let letters: Vec<char> = word.chars().collect();
+        let mut seen: HashMap<String, f64> = HashMap::new();
+        if letters.len() < 2 {
+            return seen;
+        }
+        let mut frontier: Vec<(Vec<char>, f64)> = vec![(letters.clone(), 0.0)];
+        for depth in 0..max_depth.min(2) {
+            let mut next = Vec::new();
+            for (cur, cost) in &frontier {
+                for (cand, c) in Self::single_edits(cur) {
+                    let total = cost + c;
+                    if total > max_cost || (depth > 0 && c > 1.0) {
+                        continue;
+                    }
+                    let key: String = cand.iter().collect();
+                    if key == word {
+                        continue;
+                    }
+                    match seen.get(&key) {
+                        Some(&prev) if prev <= total => continue,
+                        _ => {}
+                    }
+                    seen.insert(key, total);
+                    next.push((cand, total));
+                }
+            }
+            frontier = next;
+        }
+        seen
+    }
+
+    /// 枚举编辑邻域并只保留形态上可接受的词形。
+    pub fn candidates(
+        &self,
+        word: &str,
+        lexicon: &Lexicon,
+        max_cost: f64,
+        max_out: usize,
+    ) -> Vec<MorphCandidate> {
+        let seen = Self::edit_neighborhood(word, max_cost);
+        let letters: Vec<char> = word.chars().collect();
+        if letters.len() < 2 {
+            return Vec::new();
+        }
+        let mut out: Vec<MorphCandidate> = seen
+            .into_iter()
+            .filter_map(|(w, cost)| {
+                if !lexicon.has_stem_prefix(&w) {
+                    return None;
+                }
+                let ranked = self.analyze_ranked(&w, lexicon);
+                let best = ranked
+                    .into_iter()
+                    .find(|r| r.stem_known && !r.analysis.chain.iter().any(|s| s.glued))?;
+                Some(MorphCandidate {
+                    word: w,
+                    cost,
+                    analysis: best,
+                })
+            })
+            .collect();
+        out.sort_by(|a, b| {
+            let sa = a.analysis.score - 3.0 * a.cost;
+            let sb = b.analysis.score - 3.0 * b.cost;
+            sb.partial_cmp(&sa)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| a.word.cmp(&b.word))
+        });
+        out.truncate(max_out);
+        out
+    }
+
+    fn single_edits(cur: &[char]) -> Vec<(Vec<char>, f64)> {
+        let n = cur.len();
+        let mut out = Vec::new();
+        for i in 0..n {
+            // 替换；词尾的 ᠠ/ᠡ↔ᠨ 与 ᠬ↔ᠭ 是旧转换器最常见的混淆（语料验证），代价更低
+            let last = i + 1 == n;
+            for b in EDIT_ALPHABET.chars() {
+                if b == cur[i] {
+                    continue;
+                }
+                let mut c = substitution_cost(cur[i], b);
+                if last {
+                    let pair =
+                        |x: char, y: char| (cur[i] == x && b == y) || (cur[i] == y && b == x);
+                    if pair('ᠠ', 'ᠨ') || pair('ᠡ', 'ᠨ') {
+                        c = 0.5;
+                    } else if pair('ᠬ', 'ᠭ') {
+                        c = 0.4;
+                    }
+                }
+                if c <= 2.0 {
+                    let mut v = cur.to_vec();
+                    v[i] = b;
+                    out.push((v, c));
+                }
+            }
+            // 删除
+            if n > 2 {
+                let mut v = cur.to_vec();
+                v.remove(i);
+                out.push((v, indel_cost(cur[i])));
+            }
+            // 相邻换位
+            if i + 1 < n && cur[i] != cur[i + 1] {
+                let mut v = cur.to_vec();
+                v.swap(i, i + 1);
+                out.push((v, TRANSPOSE_COST));
+            }
+        }
+        // 整词阴阳翻转：所有元音同时换性别（旧文本里齿计数/ᠤᠦ 混淆常整词一致出现）
+        let flipped: Vec<char> = cur
+            .iter()
+            .map(|&c| match c {
+                'ᠠ' => 'ᠡ',
+                'ᠡ' => 'ᠠ',
+                'ᠣ' => 'ᠥ',
+                'ᠥ' => 'ᠣ',
+                'ᠤ' => 'ᠦ',
+                'ᠦ' => 'ᠤ',
+                other => other,
+            })
+            .collect();
+        if flipped != cur {
+            out.push((flipped, HARMONY_FLIP_COST));
+        }
+        // 插入（含词尾）
+        for i in 0..=n {
+            for b in "ᠠᠡᠢᠨᠤᠦᠣᠥᠶᠭ".chars() {
+                let mut v = cur.to_vec();
+                v.insert(i, b);
+                out.push((v, indel_cost(b)));
+            }
+        }
+        out
     }
 }
 

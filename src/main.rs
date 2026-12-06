@@ -163,6 +163,16 @@ enum Commands {
         json: bool,
     },
 
+    /// 用错误模型 + 形态接受生成纠错候选（调试用）。
+    #[command(hide = true)]
+    MorphCandidates {
+        words: Vec<String>,
+        #[arg(long, default_value_t = 2.0)]
+        max_cost: f64,
+        #[arg(long, default_value_t = 10)]
+        top: usize,
+    },
+
     /// 在词形频表上用期望最大化推断词干词典（输入 TSV：词形、词次）。
     #[command(hide = true)]
     MorphInduce {
@@ -569,38 +579,85 @@ fn run(cli: Cli) -> io::Result<()> {
         }
 
         Commands::Morph { words, json } => {
-            let g = Grammar::embedded();
+            let engine = load_engine(model_path, EngineMode::Hybrid)?;
+            let (g, lex) = engine.morph();
             let mut all = Vec::new();
             for w in &words {
-                let analyses = g.analyze(w);
+                let ranked = g.analyze_ranked(w, lex);
                 if json {
-                    let items: Vec<serde_json::Value> = analyses
+                    let items: Vec<serde_json::Value> = ranked
                         .iter()
-                        .map(|a| {
+                        .map(|r| {
                             serde_json::json!({
-                                "stem": a.stem,
-                                "chain": a.chain.iter().map(|s| {
-                                    let r = g.rule(s.rule);
+                                "stem": r.analysis.stem,
+                                "score": r.score,
+                                "stem_known": r.stem_known,
+                                "chain": r.analysis.chain.iter().map(|s| {
+                                    let rule = g.rule(s.rule);
                                     serde_json::json!({
-                                        "id": r.id,
-                                        "category": r.category.name(),
+                                        "id": rule.id,
+                                        "category": rule.category.name(),
                                         "connect_vowel": s.connect_vowel,
+                                        "glued": s.glued,
+                                        "n_restored": s.n_restored,
                                         "start": s.start,
                                     })
                                 }).collect::<Vec<_>>(),
                             })
                         })
                         .collect();
-                    all.push(serde_json::json!({"word": w, "analyses": items}));
+                    all.push(serde_json::json!({"word": w, "accepted": g.accepts(w, lex), "analyses": items}));
                 } else {
-                    println!("{w}");
-                    for a in &analyses {
-                        println!("  {}", a.describe(&g));
+                    println!(
+                        "{w}\t{}",
+                        if g.accepts(w, lex) {
+                            "accepted"
+                        } else {
+                            "rejected"
+                        }
+                    );
+                    for r in &ranked {
+                        println!(
+                            "  {:7.2} {} {}",
+                            r.score,
+                            if r.stem_known { "*" } else { " " },
+                            r.analysis.describe(g)
+                        );
                     }
                 }
             }
             if json {
                 println!("{}", serde_json::to_string_pretty(&all)?);
+            }
+        }
+        Commands::MorphCandidates {
+            words,
+            max_cost,
+            top,
+        } => {
+            let engine = load_engine(model_path, EngineMode::Hybrid)?;
+            let (g, lex) = engine.morph();
+            for w in &words {
+                let t0 = std::time::Instant::now();
+                let cands = g.candidates(w, lex, max_cost, top);
+                println!(
+                    "{w}\t{}\t{:.1}ms",
+                    if g.accepts(w, lex) {
+                        "accepted"
+                    } else {
+                        "rejected"
+                    },
+                    t0.elapsed().as_secs_f64() * 1000.0
+                );
+                for c in cands {
+                    println!(
+                        "  {}\tcost={:.1}\tscore={:.2}\t{}",
+                        c.word,
+                        c.cost,
+                        c.analysis.score,
+                        c.analysis.analysis.describe(g)
+                    );
+                }
             }
         }
         Commands::MorphInduce {
