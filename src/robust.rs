@@ -98,6 +98,8 @@ pub enum FixStage {
     Lookalike,
     /// 拼写纠错。
     Spelling,
+    /// 形态与句法铁律。
+    Grammar,
 }
 
 /// 单条修改记录。
@@ -1259,6 +1261,34 @@ impl Engine {
         out
     }
 
+    /// 语法分析前的输入统一：蒙科立编码转换、传输控制符清理、附加成分分隔符统一与冗余控制符精简。
+    pub(crate) fn normalize_for_grammar(&self, text: &str) -> String {
+        let mut scratch = Vec::new();
+        let enc = encoding::detect_encoding(text);
+        let converted = enc != Encoding::Unicode;
+        let mut cur = if converted {
+            encoding::convert_menksoft_to_unicode(text)
+        } else {
+            text.to_string()
+        };
+        cur = self.strip_transport_noise(&cur, &mut scratch);
+        cur = self.fix_separators(&cur, &mut scratch);
+        self.minimize_controls(&cur, converted, &mut scratch)
+    }
+
+    /// 铁律改写所要求的词干确认：语料高频、词典收录或形态分析通过；
+    /// 阴阳混杂的词干须通过形态分析，避免在拼写有误的词上改写附加成分。
+    pub(crate) fn stem_confirmed(&self, norm_stem: &str) -> bool {
+        let morph_ok = self.morph_accepts(norm_stem);
+        if Self::mixed_harmony(norm_stem) && !morph_ok {
+            return false;
+        }
+        morph_ok
+            || self.gege_attested.contains_key(norm_stem)
+            || self.formal_stems.get(norm_stem).copied().unwrap_or(0) >= 5
+            || self.ctx_stems.get(norm_stem).copied().unwrap_or(0) >= 5
+    }
+
     /// 执行文本修复流水线，返回结果文本、逐级修改明细与拼写建议。
     pub fn fix_text(&self, text: &str, opts: &FixOptions) -> FixReport {
         let mut edits = Vec::new();
@@ -1327,6 +1357,23 @@ impl Engine {
             }
             if cur == before {
                 break;
+            }
+        }
+        if opts.grammar {
+            let g_rep = self.analyze_grammar(&cur);
+            if g_rep.fixed_text != cur {
+                for iss in &g_rep.issues {
+                    if let Some(ref repl) = iss.replacement {
+                        edits.push(FixEdit {
+                            stage: FixStage::Grammar,
+                            before: iss.span.clone(),
+                            after: repl.clone(),
+                            detail: iss.rule.code().to_string(),
+                            confidence: 1.0,
+                        });
+                    }
+                }
+                cur = g_rep.fixed_text;
             }
         }
         FixReport {

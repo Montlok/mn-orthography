@@ -31,6 +31,7 @@ cargo install --path .
 | `encode` | 识别 Unicode / 蒙科立私有区编码，执行双向转换或输出名义 Unicode |
 | `correct` | 保持字符长度与 UTN #57 字形一致的同形码位恢复（可选 `--grammar` 校对格变体） |
 | `morph` | 枚举词形的合法词干与词缀链切分并按得分排序 |
+| `grammar` | 形式约束语法检查与铁律修复（格变体、重复格堆叠、否定接续与配价代数） |
 | `check` | 词干与附加成分切分、形态分析、阴阳和谐检查与同形词诊断 |
 | `predict` | 同形容错词干前缀补全、格附加成分补全与语境下词预测 |
 | `translit` | 蒙古文码位与拉丁转写互查（`MVS` 记 `-`，`NNBSP` 记 `_`，`FVS1..4` 记 `¹²³⁴`） |
@@ -124,12 +125,18 @@ mn-orthography correct --text "ᠭᠠᠵᠠᠷ ᠳᠤ ᠦᠨᠳᠦᠰᠦᠨ 
 mn-orthography correct --input corpus.jsonl --field text --out normalized.jsonl
 ```
 
-### 4. 词法核验与形态切分（`check` / `morph`）
+### 4. 词法核验、形态切分与约束语法（`check` / `morph` / `grammar`）
 
 ```bash
 mn-orthography check --text "ᠮᠣᠩᠭᠣᠯ ᠤᠨ ᠪᠢᠴᠢᠪᠥᠷᠢ" --issues-only
 mn-orthography morph ᠪᠣᠯᠤᠭᠰᠠᠨ ᠠᠵᠢᠯᠯᠠᠭᠰᠠᠳ
+mn-orthography grammar --text "ᠭᠠᠵᠠᠷ ᠳᠤ ᠨᠣᠮ ᠤᠨ ᠤ ᠰᠠᠩ ᠢᠷᠡᠪᠡ ᠦᠭᠡᠢ᠃"
+mn-orthography grammar --fix --text "ᠭᠠᠵᠠᠷ ᠳᠤ ᠨᠣᠮ ᠤᠨ ᠤ ᠰᠠᠩ ᠢᠷᠡᠪᠡ ᠦᠭᠡᠢ᠃"
+# 输出：ᠭᠠᠵᠠᠷ ᠲᠤ ᠨᠣᠮ ᠤᠨ ᠰᠠᠩ ᠢᠷᠡᠭᠰᠡᠨ ᠦᠭᠡᠢ᠃
+mn-orthography grammar -i corpus.jsonl -o report.jsonl --issues-only
 ```
+
+`grammar` 接受普通空格、`MVS`、`NNBSP` 分写与蒙科立编码输入，分析前统一为标准分隔。检出项分两级：`hard` 为跨文体恒成立的铁律，词干经词表、词典或形态分析确认后直接改写（格附加成分变体、同格重复堆叠、后置 `ᠦᠭᠡᠢ` 误接终结词尾）；`soft` 为诊断项，附带建议但保留原文（否定词接续、被动态与不及物动词支配宾格、词干待确认的格变体）。未登录词、外来词与带 `FVS` 的附加成分一律只给建议。
 
 `check` 输出 JSON 数组，包含 `status`（`valid_formal`、`valid_dictionary`、`valid_stem_and_suffix`、`valid_inflected_root`、`valid_morphology`、`valid_loan_or_proper`、`orthographic_mismatch`、`unlisted_stem`）、词干与后缀切分、`analysis` 形态链、阴阳属性及同形词列表：
 
@@ -194,9 +201,11 @@ use mn_orthography::robust::{FixOptions, SpellMode};
 
 let engine = Engine::embedded().unwrap();
 
-// 同形正字法恢复与语法格变体校对
+// 同形正字法恢复、语法铁律修复与形式约束句法诊断
 assert_eq!(engine.correct_text("ᠪᠢᠴᠢᠪᠥᠷᠢ ᠳᠣᠷᠠᠳ"), "ᠪᠢᠴᠢᠪᠦᠷᠢ ᠳᠤᠷᠠᠳ");
-assert_eq!(engine.correct_grammar("ᠭᠠᠵᠠᠷ\u{202f}ᠳᠤ"), "ᠭᠠᠵᠠᠷ\u{202f}ᠲᠤ");
+assert_eq!(engine.correct_grammar("ᠭᠠᠵᠠᠷ\u{202f}ᠳᠤ ᠢᠷᠡᠪᠡ ᠦᠭᠡᠢ"), "ᠭᠠᠵᠠᠷ\u{202f}ᠲᠤ ᠢᠷᠡᠭᠰᠡᠨ ᠦᠭᠡᠢ");
+let grep = engine.analyze_grammar("ᠨᠣᠮ\u{202f}ᠢ ᠤᠩᠰᠢᠭᠳᠠᠪᠠ᠃");
+assert_eq!(grep.issues.len(), 1);
 
 // 词法核验与输入预测
 let checks = engine.check_text("ᠮᠣᠩᠭᠣᠯ\u{202f}ᠤᠨ ᠪᠢᠴᠢᠪᠥᠷᠢ");
@@ -227,6 +236,7 @@ assert!(shaper.same_shape("ᠮᠣᠩᠭᠣᠯ", "ᠮᠤᠩᠭᠤᠯ").unwrap());
 - `norm` + `shaping`：UTN #57 / GB/T 25914-2023 书写单元计算、字形等价判定与原位投影，保留自由变体选择符 `FVS1..4` 与文献前舌喉音 `ᢈ`/`ᢉ`。
 - `rules`：音系与构词规则，涵盖 17 类附加成分的词干末音变体推导、`ᠶ`/`ᠢ` 位置分布与词干圆唇和谐。
 - `morph`：词缀语法后缀自动机、期望最大化词干归纳器、词干词典、写法归一表与加权字形编辑候选生成。
+- `grammar`：形式约束语法引擎，结合位掩码形态歧义集、小句块切分、否定词接续规则与态词缀配价代数执行铁律修复与句法诊断。
 - `model`：前缀压缩词表（`178,576` 词条）、西里尔词头核实整词（`37,079` 条）与动词词根（`15,908` 条）。
 - `lgbm`：决策树推理器，承载 `lgbm_oov`（`350` 棵树，`28` 维音位与词缀特征）、`lgbm_ctx`（`220` 棵树，`14` 维双侧词干共现与标点特征）以及 `spell_ranker`（`2,000` 棵树，`20` 维编辑代价、频次与双侧语境特征）。
 - `robust`：`fix` 六步修复，后四步循环执行至输出收敛，满足 `fix(fix(x)) == fix(x)`。

@@ -228,6 +228,33 @@ enum Commands {
         issues_only: bool,
     },
 
+    /// 形式约束语法检查与铁律修复：格变体、重复格堆叠、否定接续与动词配价代数。
+    Grammar {
+        /// 待检查的蒙古文字符串（留空时从标准输入读取）。
+        #[arg(short, long)]
+        text: Option<String>,
+
+        /// 待处理的 JSONL 文件路径（读取 `--field` 指定字段）。
+        #[arg(short, long)]
+        input: Option<PathBuf>,
+
+        /// 输出文件路径（留空时写至标准输出）。
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+
+        /// 处理 JSONL 文件时的目标字段名。
+        #[arg(long, default_value = "text")]
+        field: String,
+
+        /// 直接输出应用语法铁律修复后的纯文本。
+        #[arg(long)]
+        fix: bool,
+
+        /// 仅输出检出语法问题的条目。
+        #[arg(long)]
+        issues_only: bool,
+    },
+
     /// 生成同形容错词干补全、和谐格词缀补全与语境下词预测。
     Predict {
         /// 当前输入的蒙古文前缀（可带尾随 MVS/NNBSP，配合 `--context` 时可为空串）。
@@ -917,6 +944,73 @@ fn run(cli: Cli) -> io::Result<()> {
                 serde_json::to_string_pretty(&filtered)
                     .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?
             )?;
+        }
+
+        Commands::Grammar {
+            text,
+            input,
+            out,
+            field,
+            fix,
+            issues_only,
+        } => {
+            let engine = load_engine(model_path, EngineMode::Hybrid)?;
+            let mut stdout: Box<dyn Write> = match out {
+                Some(p) => Box::new(BufWriter::new(File::create(p)?)),
+                None => Box::new(BufWriter::new(io::stdout().lock())),
+            };
+            if let Some(in_path) = input {
+                let reader = BufReader::new(File::open(in_path)?);
+                for (li, line) in reader.lines().enumerate() {
+                    let line = line?;
+                    if line.trim().is_empty() {
+                        continue;
+                    }
+                    let mut row: serde_json::Value = serde_json::from_str(&line)
+                        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+                    let raw = row
+                        .get(&field)
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    let rep = engine.analyze_grammar(&raw);
+                    if fix {
+                        row[&field] = serde_json::Value::String(rep.fixed_text);
+                        writeln!(stdout, "{}", json_string(&row)?)?;
+                    } else if !issues_only || !rep.issues.is_empty() {
+                        let out_obj = serde_json::json!({
+                            "line": li,
+                            "fixed_text": rep.fixed_text,
+                            "issues": json_value(&rep.issues)?,
+                        });
+                        writeln!(stdout, "{}", json_string(&out_obj)?)?;
+                    }
+                }
+            } else {
+                let raw = read_input_or_stdin(text)?;
+                let rep = engine.analyze_grammar(&raw);
+                if fix {
+                    write!(stdout, "{}", rep.fixed_text)?;
+                    if !raw.ends_with('\n') {
+                        writeln!(stdout)?;
+                    }
+                } else if issues_only {
+                    writeln!(
+                        stdout,
+                        "{}",
+                        serde_json::to_string_pretty(&rep.issues)
+                            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?
+                    )?;
+                } else {
+                    writeln!(
+                        stdout,
+                        "{}",
+                        serde_json::to_string_pretty(&rep)
+                            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?
+                    )?;
+                }
+            }
+            stdout.flush()?;
         }
 
         Commands::Predict {

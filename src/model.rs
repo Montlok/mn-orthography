@@ -145,6 +145,7 @@ pub struct Engine {
     pub(crate) spell_index: std::sync::OnceLock<crate::robust::SpellIndex>,
     morph: std::sync::OnceLock<(crate::morph::Grammar, crate::morph::Lexicon)>,
     normalization: std::sync::OnceLock<crate::morph::Normalization>,
+    valency: std::sync::OnceLock<crate::grammar::ValencyLexicon>,
     pub(crate) spell_ranker: Option<LgbmEnsemble>,
 }
 
@@ -462,6 +463,7 @@ impl Engine {
             spell_index: std::sync::OnceLock::new(),
             morph: std::sync::OnceLock::new(),
             normalization: std::sync::OnceLock::new(),
+            valency: std::sync::OnceLock::new(),
             spell_ranker: None,
         })
     }
@@ -511,6 +513,12 @@ impl Engine {
     pub fn normalization(&self) -> &crate::morph::Normalization {
         self.normalization
             .get_or_init(crate::morph::Normalization::embedded)
+    }
+
+    /// 获取内置动词配价词典。
+    pub fn valency(&self) -> &crate::grammar::ValencyLexicon {
+        self.valency
+            .get_or_init(crate::grammar::ValencyLexicon::embedded)
     }
 
     /// 判断词形是否可分解为词典词干与词缀链。
@@ -1802,9 +1810,10 @@ impl Engine {
         self.correct_text_with_options(text, glyph_mode, true)
     }
 
-    /// 同时执行同形码位恢复与格附加成分音变校对。
+    /// 同时执行同形码位恢复、格附加成分音变校对与句法铁律修复。
     pub fn correct_grammar(&self, text: &str) -> String {
-        self.correct_text_with_options(text, false, false).0
+        let ortho_fixed = self.correct_text_with_options(text, false, false).0;
+        self.analyze_grammar(&ortho_fixed).fixed_text
     }
 
     pub fn correct_text_with_options(
